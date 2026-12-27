@@ -1,0 +1,6 @@
+# 공개하면 안 되는 것: 개인 영상 링크, 앱 서명 키, 링크가 든 APK
+seed.json
+*.jks
+*.apk
+android/out/
+android/assets/

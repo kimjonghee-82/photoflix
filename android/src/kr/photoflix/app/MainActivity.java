@@ -1,0 +1,257 @@
+package kr.photoflix.app;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.ActivityInfo;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Bundle;
+import android.view.View;
+import android.view.ViewGroup;
+import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.json.JSONObject;
+
+/** 화면은 HTML(내장본 또는 GitHub에서 받은 새 버전)이 그리고, 이 클래스는 공유 페이지 읽기, 전체 화면, 파일 선택, 업데이트를 맡는다. */
+public class MainActivity extends Activity {
+    static final String UPDATE_URL = "https://raw.githubusercontent.com/kimjonghee-82/photoflix/main/app.html";
+    private static final int PICK = 1;
+    private SharedPreferences prefs;
+    private ValueCallback<Uri[]> picker;
+    private WebView web;
+    private FrameLayout root;
+    private View full;
+    private WebChromeClient.CustomViewCallback fullCallback;
+    Cast cast;
+    private boolean ready;
+    private boolean updated;
+    private String shared;
+
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        root = new FrameLayout(this);
+        root.setBackgroundColor(Color.BLACK);
+        web = new WebView(this);
+        web.setBackgroundColor(Color.BLACK);
+        root.addView(web, new FrameLayout.LayoutParams(-1, -1));
+        setContentView(root);
+
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setAllowFileAccess(false);
+        web.addJavascriptInterface(new Bridge(), "PhotoflixNative");
+        web.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView v, String url) { return true; }
+            @Override public void onPageFinished(WebView v, String url) { ready = true; sendShared(); }
+        });
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override public void onShowCustomView(View view, CustomViewCallback cb) {
+                if (full != null) { cb.onCustomViewHidden(); return; }
+                full = view;
+                fullCallback = cb;
+                root.addView(view, new FrameLayout.LayoutParams(-1, -1));
+                web.setVisibility(View.GONE);
+                root.setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+                setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR);
+            }
+            @Override public void onHideCustomView() { leaveFull(); }
+            @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams params) {
+                if (picker != null) picker.onReceiveValue(null);
+                picker = cb;
+                try {
+                    startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), PICK);
+                } catch (android.content.ActivityNotFoundException e) {
+                    picker = null;
+                    return false;
+                }
+                return true;
+            }
+        });
+        readShare(getIntent());
+        prefs = getSharedPreferences("update", 0);
+        cast = new Cast(getApplicationContext(), new Cast.Listener() {
+            @Override public void onCast(final JSONObject e) {
+                runOnUiThread(new Runnable() { @Override public void run() {
+                    if (ready && !isDestroyed()) web.evaluateJavascript("castEvent(" + e + ")", null);
+                } });
+            }
+        });
+        loadPage();
+        new Thread(new Runnable() { @Override public void run() { checkUpdate(); } }).start();
+    }
+
+    /** 받아 둔 새 버전이 있으면 그것을, 없거나 지난번에 열리지 않았으면 내장본을 연다. */
+    private void loadPage() {
+        ready = false;
+        try {
+            String page = text(getAssets().open("index.html"));
+            File f = new File(getFilesDir(), "app.html");
+            if (f.exists()) {
+                String fresh = text(new FileInputStream(f));
+                int v = version(fresh);
+                if (prefs.getInt("trying", 0) == v) { // 지난번에 이 버전이 끝까지 열리지 못했다
+                    prefs.edit().putInt("bad", v).remove("trying").commit();
+                    f.delete();
+                } else if (v > version(page)) {
+                    if (prefs.getInt("good", 0) != v) prefs.edit().putInt("trying", v).commit();
+                    page = fresh;
+                }
+            }
+            web.loadDataWithBaseURL("https://photoflix.invalid/", page, "text/html", "utf-8", null);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    static int version(String page) {
+        Matcher m = Pattern.compile("<!--photoflix:(\\d{1,8})-->\\s*$").matcher(page);
+        return page.startsWith("<!DOCTYPE html>") && m.find() ? Integer.parseInt(m.group(1)) : 0;
+    }
+
+    /** GitHub의 app.html 이 더 새것이면 저장하고 화면에 알린다. 실패하면 조용히 다음 실행 때 다시 한다. */
+    private void checkUpdate() {
+        try {
+            HttpURLConnection c = (HttpURLConnection) new URL(UPDATE_URL).openConnection();
+            c.setConnectTimeout(10000);
+            c.setReadTimeout(15000);
+            if (c.getResponseCode() == 200) save(text(c.getInputStream()));
+        } catch (Exception ignored) { }
+    }
+
+    boolean save(String page) throws IOException {
+        File f = new File(getFilesDir(), "app.html");
+        int v = version(page);
+        int have = version(text(getAssets().open("index.html")));
+        if (f.exists()) have = Math.max(have, version(text(new FileInputStream(f))));
+        if (v <= have || v == prefs.getInt("bad", 0)) return false;
+        File tmp = new File(getFilesDir(), "app.tmp");
+        FileOutputStream out = new FileOutputStream(tmp);
+        try { out.write(page.getBytes("UTF-8")); } finally { out.close(); }
+        if (!tmp.renameTo(f)) return false;
+        runOnUiThread(new Runnable() { @Override public void run() { updated = true; sendShared(); } });
+        return true;
+    }
+
+    @Override protected void onActivityResult(int code, int result, Intent data) {
+        if (code != PICK || picker == null) return;
+        Uri u = result == RESULT_OK && data != null ? data.getData() : null;
+        picker.onReceiveValue(u == null ? null : new Uri[] { u });
+        picker = null;
+    }
+
+    private void leaveFull() {
+        if (full == null) return;
+        root.removeView(full);
+        full = null;
+        web.setVisibility(View.VISIBLE);
+        root.setSystemUiVisibility(0);
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+        fullCallback.onCustomViewHidden();
+    }
+
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); readShare(i); sendShared(); }
+
+    private void readShare(Intent i) {
+        if (i != null && Intent.ACTION_SEND.equals(i.getAction())) shared = i.getStringExtra(Intent.EXTRA_TEXT);
+    }
+
+    private void sendShared() {
+        if (ready && updated) web.evaluateJavascript("updateReady()", null);
+        if (!ready || shared == null) return;
+        web.evaluateJavascript("fromShare(" + JSONObject.quote(shared) + ")", null);
+        shared = null;
+    }
+
+    @Override public void onBackPressed() {
+        if (full != null) { leaveFull(); return; }
+        web.evaluateJavascript("goBack()", new ValueCallback<String>() {
+            @Override public void onReceiveValue(String handled) { if (!"true".equals(handled)) finish(); }
+        });
+    }
+
+    @Override protected void onPause() { super.onPause(); if (!cast.connected()) web.onPause(); cast.stopScan(); }
+    @Override protected void onResume() { super.onResume(); web.onResume(); }
+    @Override protected void onDestroy() { cast.stopScan(); cast.close(); root.removeView(web); web.destroy(); super.onDestroy(); }
+
+    static boolean allowed(URL u) {
+        return "https".equals(u.getProtocol())
+            && ("photos.app.goo.gl".equals(u.getHost()) || "photos.google.com".equals(u.getHost()));
+    }
+
+    static String text(InputStream in) throws java.io.IOException {
+        try {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[16384];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            return out.toString("UTF-8");
+        } finally {
+            in.close();
+        }
+    }
+
+    class Bridge {
+        /** "상태코드\n본문" 을 돌려준다. 구글포토 주소만 열 수 있다. */
+        @JavascriptInterface public String fetch(String link) {
+            try {
+                URL u = new URL(link);
+                for (int hop = 0; hop < 6; hop++) {
+                    if (!allowed(u)) return "403\n";
+                    HttpURLConnection c = (HttpURLConnection) u.openConnection();
+                    c.setInstanceFollowRedirects(false);
+                    c.setConnectTimeout(10000);
+                    c.setReadTimeout(15000);
+                    c.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36");
+                    int code = c.getResponseCode();
+                    String next = c.getHeaderField("Location");
+                    if (code >= 300 && code < 400 && next != null) { u = new URL(u, next); c.disconnect(); continue; }
+                    return code + "\n" + (code == 200 ? text(c.getInputStream()) : "");
+                }
+                return "508\n";
+            } catch (Exception e) {
+                return "0\n";
+            }
+        }
+
+        /** 처음 설치했을 때 넣어 둘 영상 목록 */
+        @JavascriptInterface public String seed() {
+            try { return text(getAssets().open("seed.json")); } catch (IOException e) { return "[]"; }
+        }
+
+        @JavascriptInterface public void castScan() { cast.scan(); }
+        @JavascriptInterface public void castStopScan() { cast.stopScan(); }
+        @JavascriptInterface public void castConnect(String id) { cast.connect(id); }
+        @JavascriptInterface public void castSend(String ns, String to, String json) { cast.send(ns, to, json); }
+        @JavascriptInterface public void castClose() { cast.close(); }
+
+        /** 화면이 끝까지 잘 열렸다고 알린다. */
+        @JavascriptInterface public void ok() {
+            int v = prefs.getInt("trying", 0);
+            if (v > 0) prefs.edit().putInt("good", v).remove("trying").commit();
+        }
+
+        /** 받아 둔 새 버전으로 화면을 다시 연다. */
+        @JavascriptInterface public void apply() {
+            runOnUiThread(new Runnable() { @Override public void run() { updated = false; cast.close(); loadPage(); } });
+        }
+    }
+}

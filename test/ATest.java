@@ -1,0 +1,29 @@
+package kr.photoflix.app;
+import static org.junit.Assert.*;import org.junit.*;import org.junit.runner.*;import org.robolectric.*;import org.robolectric.annotation.Config;
+@RunWith(RobolectricTestRunner.class) @Config(sdk=34)
+public class ATest{
+ @Test public void bridge(){MainActivity.Bridge b=Robolectric.buildActivity(MainActivity.class).setup().get().new Bridge();String r=b.fetch("https://photos.app.goo.gl/SHARE_LINK");assertTrue(r.substring(0,20),r.startsWith("200\n"));assertTrue(r.contains("\"76647426\":[261423"));assertEquals("403\n",b.fetch("https://example.com/"));}
+ @Test public void life(){
+  android.content.Intent i=new android.content.Intent(android.content.Intent.ACTION_SEND).putExtra(android.content.Intent.EXTRA_TEXT,"https://photos.app.goo.gl/x");
+  org.robolectric.android.controller.ActivityController<MainActivity> c=Robolectric.buildActivity(MainActivity.class,i).setup();
+  MainActivity a=c.get();android.view.ViewGroup root=(android.view.ViewGroup)((android.view.ViewGroup)a.findViewById(android.R.id.content)).getChildAt(0);
+  android.webkit.WebView w=(android.webkit.WebView)root.getChildAt(0);org.robolectric.shadows.ShadowWebView s=Shadows.shadowOf(w);
+  assertTrue(s.getLastLoadDataWithBaseURL().data.contains("PhotoflixNative"));
+  s.getWebViewClient().onPageFinished(w,"x");assertTrue(s.getLastEvaluatedJavascript(),s.getLastEvaluatedJavascript().startsWith("fromShare("));
+  boolean[] hid={false};s.getWebChromeClient().onShowCustomView(new android.view.View(a),()->hid[0]=true);assertEquals(2,root.getChildCount());
+  a.onBackPressed();assertEquals(1,root.getChildCount());assertTrue(hid[0]);
+  a.onBackPressed();assertEquals("goBack()",s.getLastEvaluatedJavascript());s.getLastEvaluatedJavascriptCallback().onReceiveValue("true");assertFalse(a.isFinishing());
+  a.onBackPressed();s.getLastEvaluatedJavascriptCallback().onReceiveValue("false");assertTrue(a.isFinishing());
+  c.pause().stop().destroy();}
+ static String shown(MainActivity a){android.view.ViewGroup r=(android.view.ViewGroup)((android.view.ViewGroup)a.findViewById(android.R.id.content)).getChildAt(0);return Shadows.shadowOf((android.webkit.WebView)r.getChildAt(0)).getLastLoadDataWithBaseURL().data;}
+ static MainActivity start(){return Robolectric.buildActivity(MainActivity.class).setup().get();}
+ @Test public void update()throws Exception{
+  MainActivity a=start();assertEquals(4,MainActivity.version(shown(a)));assertTrue(a.new Bridge().seed().contains("photos.app.goo.gl"));
+  assertFalse(a.save("<html>404"));assertFalse(a.save("<!DOCTYPE html>old<!--photoflix:3-->"));assertFalse(a.save("<!DOCTYPE html>cut off"));
+  assertTrue(a.save("<!DOCTYPE html>new<!--photoflix:5-->\n"));
+  a.new Bridge().apply();Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();assertTrue(shown(a).contains("new"));a.new Bridge().ok();
+  assertTrue(shown(start()).contains("new"));
+  a=start();assertTrue(a.save("<!DOCTYPE html>broken<!--photoflix:6-->"));
+  assertTrue(shown(start()).contains("broken"));/* ok() 없음 */ a=start();assertEquals(4,MainActivity.version(shown(a)));assertFalse(a.save("<!DOCTYPE html>broken<!--photoflix:6-->"));assertTrue(a.save("<!DOCTYPE html>fixed<!--photoflix:7-->"));
+ }
+}
