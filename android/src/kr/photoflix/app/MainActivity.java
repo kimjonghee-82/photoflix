@@ -1,9 +1,11 @@
 package kr.photoflix.app;
 
 import android.app.Activity;
+import android.app.PendingIntent;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
+import android.content.pm.PackageInstaller;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
@@ -35,6 +37,8 @@ import org.json.JSONObject;
 /** 화면은 HTML(내장본 또는 GitHub에서 받은 새 버전)이 그리고, 이 클래스는 공유 페이지 읽기, 전체 화면, 파일 선택, 업데이트를 맡는다. */
 public class MainActivity extends Activity {
     static final String UPDATE_URL = "https://raw.githubusercontent.com/kimjonghee-82/photoflix/main/app.html";
+    static final String APK_URL = "https://raw.githubusercontent.com/kimjonghee-82/photoflix/main/release/photoflix.apk";
+    private static MainActivity current;
     private static final int PICK = 1;
     private SharedPreferences prefs;
     private ValueCallback<Uri[]> picker;
@@ -49,6 +53,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        current = this;
         root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
         web = new WebView(this);
@@ -199,7 +204,49 @@ public class MainActivity extends Activity {
 
     @Override protected void onPause() { super.onPause(); if (!cast.connected()) web.onPause(); cast.stopScan(); }
     @Override protected void onResume() { super.onResume(); web.onResume(); }
-    @Override protected void onDestroy() { cast.stopScan(); cast.close(); root.removeView(web); web.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { if (current == this) current = null; cast.stopScan(); cast.close(); root.removeView(web); web.destroy(); super.onDestroy(); }
+
+    static void installEvent(final String message) {
+        final MainActivity a = current;
+        if (a != null) a.runOnUiThread(new Runnable() { @Override public void run() {
+            if (a.ready) a.web.evaluateJavascript("installEvent(" + JSONObject.quote(message) + ")", null);
+        } });
+    }
+
+    /** GitHub의 새 APK를 받아 시스템 설치 창을 띄운다. 서명이 다르면 안드로이드가 설치를 거부한다. */
+    private void installApp() {
+        PackageInstaller.Session session = null;
+        try {
+            HttpURLConnection c = (HttpURLConnection) new URL(APK_URL).openConnection();
+            c.setConnectTimeout(10000);
+            c.setReadTimeout(20000);
+            if (c.getResponseCode() != 200) throw new IOException("HTTP " + c.getResponseCode());
+            PackageInstaller pi = getPackageManager().getPackageInstaller();
+            PackageInstaller.SessionParams p = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+            p.setAppPackageName(getPackageName());
+            int id = pi.createSession(p);
+            session = pi.openSession(id);
+            InputStream in = c.getInputStream();
+            java.io.OutputStream out = session.openWrite("app", 0, -1);
+            try {
+                byte[] buf = new byte[16384];
+                int n;
+                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                session.fsync(out);
+            } finally {
+                in.close();
+                out.close();
+            }
+            int mutable = android.os.Build.VERSION.SDK_INT >= 31 ? 0x02000000 : 0; // 시스템이 결과를 채워 넣어야 한다
+            session.commit(PendingIntent.getBroadcast(this, id, new Intent(this, InstallReceiver.class),
+                PendingIntent.FLAG_UPDATE_CURRENT | mutable).getIntentSender());
+        } catch (Exception e) {
+            if (session != null) session.abandon();
+            installEvent("새 앱을 받지 못했어요. 인터넷을 확인해 주세요.");
+        } finally {
+            if (session != null) session.close();
+        }
+    }
 
     static boolean video(URL u) {
         String h = u.getHost();
@@ -223,7 +270,7 @@ public class MainActivity extends Activity {
                 code = c.getResponseCode();
                 String next = c.getHeaderField("Location");
                 if (code >= 300 && code < 400) {
-                    c.disconnect();
+                    try { text(c.getInputStream()); } catch (IOException ignored) { } // 다 읽어야 연결을 다시 쓸 수 있다
                     if (next == null) { code = 502; break; }
                     u = new URL(u, next);
                     continue;
@@ -295,6 +342,14 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void castConnect(String id) { cast.connect(id); }
         @JavascriptInterface public void castSend(String ns, String to, String json) { cast.send(ns, to, json); }
         @JavascriptInterface public void castClose() { cast.close(); }
+
+        @JavascriptInterface public int appVersion() {
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Exception e) { return 0; }
+        }
+
+        @JavascriptInterface public void installApp() {
+            new Thread(new Runnable() { @Override public void run() { MainActivity.this.installApp(); } }).start();
+        }
 
         /** 이 앱이 /p?u= 중계를 지원한다는 표시 */
         @JavascriptInterface public boolean canProxy() { return true; }

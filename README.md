@@ -12,5 +12,8 @@
 2. `android/make-assets.js`의 `VERSION`을 1 올립니다.
 3. `mkdir -p android/assets && node android/make-assets.js` 후 `app.html`까지 커밋해 main에 푸시합니다.
 
+앱 뼈대(`android/`)를 고쳤을 때는 `AndroidManifest.xml`의 versionCode도 올리고 `android/build.sh`를 돌린 뒤
+`release/`까지 푸시합니다. 앱에 "새 앱이 나왔어요"가 뜨고 앱 안에서 설치됩니다.
+
 구글 공유 페이지를 읽는 비공식 방식이라 구글이 구조를 바꾸면 `Code.gs`의 `parseShare_`를 고쳐야 합니다.
-개인 영상 링크(`seed.json`), 서명 키(`release.jks`), APK는 올리지 마세요.
+개인 영상 링크(`seed.json`), 서명 키(`release.jks`)는 올리지 마세요.

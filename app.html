@@ -320,7 +320,7 @@ window.google = { script: { run: { withSuccessHandler: ok => ({ withFailureHandl
     <button class="btn white" id="tvShut" style="margin-top:12px">닫기</button></div>
 
 <div id="bar" hidden><span id="barText"></span><button class="btn" id="barOpen">열기</button><button class="btn red" id="barOff">끝내기</button></div>
-<div id="update" hidden><span>새 버전이 준비됐어요.</span><button class="btn red" id="apply">지금 적용</button></div>
+<div id="update" hidden><span id="updateText">새 버전이 준비됐어요.</span><button class="btn red" id="apply">지금 적용</button></div>
 
 <dialog id="dlg"><form id="form">
   <h2 id="dlgTitle"></h2>
@@ -405,6 +405,7 @@ function render() {
     $('heroSub').hidden = $('heroMore').hidden = !eps;
     if (eps) $('heroSub').textContent = '시리즈 · 총 ' + eps.length + '화';
     $('heroPlay').onclick = () => open(eps ? upNext(eps) : top);
+    setTimeout(() => warm(eps ? upNext(eps) : top), 600);
     $('heroMore').onclick = () => showSeries(top.series);
   }
   const row = (name, cards) => { const r = el('div', 'row'); r.append(...cards); rows.append(el('h2', '', name), r); };
@@ -432,6 +433,7 @@ function renderSeries() {
   $('dSub').textContent = '총 ' + eps.length + '화 · ' + clock(eps.reduce((s, v) => s + v.ms, 0)) + ' · ' + eps[0].category;
   $('go').textContent = '▶ ' + (eps.indexOf(up) + 1) + '화 ' + (begun && pos[up.id] ? '이어보기' : '재생');
   $('go').onclick = () => open(up);
+  warm(up);
   $('dEdit').hidden = !managing;
   $('eps').textContent = '';
   eps.forEach((v, i) => {
@@ -463,13 +465,54 @@ const HLS = '=mm,hls';
 const proxy = !!(window.PhotoflixNative && PhotoflixNative.canProxy && window.Hls && Hls.isSupported());
 const FORMATS = proxy ? [HLS, '=m37', '=m22', '=m18', '=dv'] : ['=m37', HLS, '=m22', '=m18', '=dv'];
 let hls = null;
+/* 미리 받기: 곧 틀 것 같은 영상의 목록 두 개와 첫 조각(약 0.7MB)을 누르기 전에 받아 둔다 */
+const START = 480, ready = new Map(), warmed = {};
+const relayed = u => '/p?u=' + encodeURIComponent(u);
+async function warm(v, during) {
+  if (!proxy || tv || !v || cur && !during || Date.now() - (warmed[v.id] || 0) < 3600e3) return; // 주소는 약 2시간 유효
+  warmed[v.id] = Date.now();
+  try {
+    const get = async (u, how) => {
+      const from = performance.now(), x = await fetch(relayed(u));
+      if (!x.ok) throw 0;
+      const data = await x[how]();
+      ready.set(u, { data, at: Date.now(), ms: performance.now() - from });
+      if (ready.size > 12) ready.delete(ready.keys().next().value);
+      return data;
+    };
+    const lines = (await get(v.src + HLS, 'text')).split('\n');
+    const i = lines.findIndex(l => l.startsWith('#EXT-X-STREAM-INF') && l.includes('x' + START + ','));
+    if (i < 0) return;
+    const list = await get(lines[i + 1].trim(), 'text');
+    let t = 0, at = pos[v.id] ? pos[v.id].t : 0, url = '';
+    for (const l of list.split('\n')) { if (l.startsWith('#EXTINF:')) t += parseFloat(l.slice(8)); else if (l && l[0] !== '#') { url = l.trim(); if (t > at) break; } }
+    if (url) await get(url, 'arrayBuffer');
+  } catch (e) { delete warmed[v.id]; }
+}
+function loader() { // 미리 받아 둔 것이 있으면 바로 넘겨준다
+  return class extends Hls.DefaultConfig.loader {
+    load(ctx, config, cb) {
+      const hit = ready.get(ctx.url);
+      if (!hit) return super.load(ctx, config, cb);
+      if (typeof hit.data !== 'string') ready.delete(ctx.url); // 조각은 hls.js 가 가져가면 다시 못 쓴다
+      if (Date.now() - hit.at > 3600e3) { ready.delete(ctx.url); return super.load(ctx, config, cb); }
+      const now = performance.now(), s = this.stats, size = hit.data.length || hit.data.byteLength;
+      s.loading.start = now - hit.ms; s.loading.first = now - hit.ms * .8; s.loading.end = now; s.loaded = s.total = size;
+      this.callbacks = cb;
+      setTimeout(() => { if (!s.aborted && this.callbacks) cb.onSuccess({ url: ctx.url, data: hit.data, code: 200 }, s, ctx, null); });
+    }
+  };
+}
 function unload() { if (hls) { hls.destroy(); hls = null; } }
 function stream(url) {
-  const h = hls = new Hls({ abrEwmaDefaultEstimate: 4e6, maxBufferLength: 40, startPosition: resumeAt || -1,
-    xhrSetup: (xhr, u) => xhr.open('GET', '/p?u=' + encodeURIComponent(u), true) });
+  const h = hls = new Hls({ abrEwmaDefaultEstimate: 4e6, maxBufferLength: 40, startPosition: resumeAt || -1, loader: loader(),
+    xhrSetup: (xhr, u) => xhr.open('GET', relayed(u), true) });
+  // 빨리 시작하려고 480p 로 열고, 재생하면서 화질을 올린다
+  h.on(Hls.Events.MANIFEST_PARSED, () => { const i = h.levels.findIndex(l => l.height === START); if (i >= 0) h.startLevel = i; });
   let healed = false;
   h.on(Hls.Events.ERROR, (_, d) => {
     if (!d.fatal || h !== hls) return;
+    ready.clear(); if (cur) delete warmed[cur.id]; // 미리 받은 주소가 낡았을 수 있다
     if (d.type === Hls.ErrorTypes.MEDIA_ERROR && !healed) { healed = true; return h.recoverMediaError(); }
     hlsError = d.details + (d.response && d.response.code ? ' ' + d.response.code : ''); failed();
   });
@@ -565,7 +608,11 @@ function remember() {
   else pos[cur.id] = { t, d, at: Date.now() };
   savePos();
 }
-vid.ontimeupdate = () => { if (tv) return; tick(); if (Date.now() - lastSave > 5000) { lastSave = Date.now(); remember(); } };
+vid.ontimeupdate = () => {
+  if (tv || !cur) return;
+  tick();
+  if (total() - nowAt() < 40) warm(nextOf(cur), true);
+  if (Date.now() - lastSave > 5000) { lastSave = Date.now(); remember(); } };
 vid.onpause = () => { if (tv) return; remember(); $('pp').textContent = '▶'; wake(); };
 vid.onplay = () => { $('pp').textContent = '❚❚'; wake(); };
 vid.onended = () => { if (!tv) finished(); };
@@ -869,6 +916,16 @@ $('form').onsubmit = async e => {
   $('save').disabled = false; $('save').textContent = text;
 };
 load();
+
+/* 새 앱(APK)이 GitHub 에 올라오면 알려 주고 앱 안에서 설치한다 */
+function installEvent(message) { $('updateText').textContent = message; $('apply').hidden = false; $('apply').textContent = '다시'; }
+if (window.PhotoflixNative && PhotoflixNative.installApp) {
+  fetch('https://raw.githubusercontent.com/kimjonghee-82/photoflix/main/release/version.json', { cache: 'no-store' }).then(r => r.json()).then(v => {
+    if (!(v.code > PhotoflixNative.appVersion())) return;
+    $('update').hidden = false; $('updateText').textContent = '새 앱 ' + v.name + '이 나왔어요.'; $('apply').textContent = '업데이트';
+    $('apply').onclick = () => { $('updateText').textContent = '받는 중… 곧 설치 창이 나와요.'; $('apply').hidden = true; PhotoflixNative.installApp(); };
+  }).catch(() => {});
+}
 </script>
 <script>
 function goBack() {
@@ -880,9 +937,9 @@ function goBack() {
   if (shown !== null) { hideSeries(); return true; }
   return false;
 }
-function updateReady() { $('update').hidden = false; $('apply').onclick = () => PhotoflixNative.apply(); }
+function updateReady() { $('update').hidden = $('apply').hidden = false; $('updateText').textContent = '새 버전이 준비됐어요.'; $('apply').textContent = '지금 적용'; $('apply').onclick = () => PhotoflixNative.apply(); }
 function fromShare(text) { if (!$('player').hidden) close(); if (!$('dlg').open) form('add'); $('form').link.value = text; $('form').series.focus(); }
 </script>
 </body>
 </html>
-<!--photoflix:6-->
+<!--photoflix:7-->

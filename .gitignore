@@ -2,6 +2,7 @@
 seed.json
 *.jks
 *.apk
+!release/photoflix.apk
 android/out/
 android/assets/
 *.idsig
