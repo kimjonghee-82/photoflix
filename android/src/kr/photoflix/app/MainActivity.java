@@ -12,6 +12,8 @@ import android.view.ViewGroup;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -24,6 +26,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.json.JSONObject;
@@ -60,6 +64,11 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "PhotoflixNative");
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, String url) { return true; }
+            @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+                Uri u = r.getUrl();
+                if (!"photoflix.invalid".equals(u.getHost()) || !"/p".equals(u.getPath())) return null;
+                return relay(u.getQueryParameter("u"), r.getRequestHeaders().get("Range"));
+            }
             @Override public void onPageFinished(WebView v, String url) { ready = true; sendShared(); }
         });
         web.setWebChromeClient(new WebChromeClient() {
@@ -192,6 +201,50 @@ public class MainActivity extends Activity {
     @Override protected void onResume() { super.onResume(); web.onResume(); }
     @Override protected void onDestroy() { cast.stopScan(); cast.close(); root.removeView(web); web.destroy(); super.onDestroy(); }
 
+    static boolean video(URL u) {
+        String h = u.getHost();
+        return "https".equals(u.getProtocol()) && (h.endsWith(".googlevideo.com") || h.equals("lh3.googleusercontent.com")
+            || h.equals("video-downloads.googleusercontent.com"));
+    }
+
+    /** 구글 영상 서버의 응답을 화면에 그대로 넘겨준다. 다른 서버 주소는 거부한다. */
+    static WebResourceResponse relay(String link, String range) {
+        int code = 502;
+        try {
+            URL u = new URL(link);
+            for (int hop = 0; hop < 8; hop++) {
+                if (!video(u)) { code = 403; break; }
+                HttpURLConnection c = (HttpURLConnection) u.openConnection();
+                c.setInstanceFollowRedirects(false);
+                c.setConnectTimeout(10000);
+                c.setReadTimeout(20000);
+                c.setRequestProperty("Accept-Encoding", "identity");
+                if (range != null) c.setRequestProperty("Range", range);
+                code = c.getResponseCode();
+                String next = c.getHeaderField("Location");
+                if (code >= 300 && code < 400) {
+                    c.disconnect();
+                    if (next == null) { code = 502; break; }
+                    u = new URL(u, next);
+                    continue;
+                }
+                if (code >= 400) { c.disconnect(); break; }
+                Map<String, String> h = new HashMap<String, String>();
+                for (String k : new String[] { "Content-Length", "Content-Range", "Accept-Ranges" })
+                    if (c.getHeaderField(k) != null) h.put(k, c.getHeaderField(k));
+                h.put("Cache-Control", "no-store");
+                String type = c.getContentType();
+                type = type == null ? "application/octet-stream" : type.split(";")[0].trim();
+                return new WebResourceResponse(type, null, code, "OK", h, c.getInputStream());
+            }
+        } catch (Exception e) {
+            code = 502;
+        }
+        if (code < 400) code = 502;
+        return new WebResourceResponse("text/plain", "utf-8", code, "Error", new HashMap<String, String>(),
+            new java.io.ByteArrayInputStream(new byte[0]));
+    }
+
     static boolean allowed(URL u) {
         return "https".equals(u.getProtocol())
             && ("photos.app.goo.gl".equals(u.getHost()) || "photos.google.com".equals(u.getHost()));
@@ -242,6 +295,9 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void castConnect(String id) { cast.connect(id); }
         @JavascriptInterface public void castSend(String ns, String to, String json) { cast.send(ns, to, json); }
         @JavascriptInterface public void castClose() { cast.close(); }
+
+        /** 이 앱이 /p?u= 중계를 지원한다는 표시 */
+        @JavascriptInterface public boolean canProxy() { return true; }
 
         /** 화면이 끝까지 잘 열렸다고 알린다. */
         @JavascriptInterface public void ok() {

@@ -82,7 +82,7 @@ header .acts{align-items:center;gap:6px}
 #bar{position:fixed;z-index:8;left:0;right:0;bottom:0;display:flex;gap:10px;align-items:center;background:#2a2a2a;padding:10px 16px;border-top:2px solid var(--red)}
 #bar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #update{position:fixed;z-index:9;left:16px;right:16px;bottom:16px;margin:auto;max-width:460px;display:flex;gap:10px;align-items:center;justify-content:space-between;background:#333;padding:12px 16px;border-radius:8px}
-#msg{position:absolute;inset:40% 20px auto;text-align:center;font-size:18px;line-height:1.6;pointer-events:none}
+#msg{position:absolute;inset:40% 20px auto;text-align:center;font-size:18px;line-height:1.6;white-space:pre-line;pointer-events:none}
 dialog{background:#1f1f1f;color:#fff;border:0;border-radius:8px;padding:26px;width:min(460px,92vw)}
 dialog::backdrop{background:rgba(0,0,0,.75)}
 dialog h2{margin:0 0 16px}
@@ -264,10 +264,30 @@ async function load() {
   catch (e) { $('empty').hidden = false; $('empty').textContent = '목록을 불러오지 못했습니다: ' + errText(e); }
 }
 
-/* 재생: 1080p → 720p → 360p → 원본 순으로 시도한다.
+/* 재생: 스트리밍(HLS, 화질 자동) → 1080p → 720p → 360p → 원본 순으로 시도한다.
    원본(=dv)이나 구글이 아직 변환 중인 형식은 건너뛰기를 지원하지 않아 옮기면 처음으로 돌아간다.
    그래서 건너뛸 수 있는 형식을 먼저 찾고, 하나도 없을 때만 그런 형식으로 튼다. */
-const FORMATS = ['=m37', '=m22', '=m18', '=dv'];
+const HLS = '=mm,hls';
+// 앱 5.0 부터: 앱이 /p?u= 주소로 구글 영상 조각을 대신 받아 준다 (구글이 CORS 를 허용하지 않아서)
+const proxy = !!(window.PhotoflixNative && PhotoflixNative.canProxy && window.Hls && Hls.isSupported());
+const FORMATS = proxy ? [HLS, '=m37', '=m22', '=m18', '=dv'] : ['=m37', HLS, '=m22', '=m18', '=dv'];
+let hls = null;
+function unload() { if (hls) { hls.destroy(); hls = null; } }
+function stream(url) {
+  const h = hls = new Hls({ abrEwmaDefaultEstimate: 4e6, maxBufferLength: 40, startPosition: resumeAt || -1,
+    xhrSetup: (xhr, u) => xhr.open('GET', '/p?u=' + encodeURIComponent(u), true) });
+  let healed = false;
+  h.on(Hls.Events.ERROR, (_, d) => {
+    if (!d.fatal || h !== hls) return;
+    if (d.type === Hls.ErrorTypes.MEDIA_ERROR && !healed) { healed = true; return h.recoverMediaError(); }
+    hlsError = d.details + (d.response && d.response.code ? ' ' + d.response.code : ''); failed();
+  });
+  h.loadSource(url); h.attachMedia(vid);
+}
+let hlsError = '';
+// 크롬캐스트 기본 재생기는 구글포토의 HLS 를 열지 못한다(CORS 헤더 없음)
+const list = () => tv ? tries.filter(f => f !== HLS) : tries;
+let report = []; // 형식마다 안 된 까닭 (안내 문구에 붙여 원인을 찾는 데 쓴다)
 const vid = $('video');
 let cur = null, step = 0, refreshed = false, resumeAt = 0, startedAt = 0;
 let tries = FORMATS, fixed = '', retries = 0; // fixed: 건너뛸 수 없지만 그것밖에 없어 쓰는 형식
@@ -277,7 +297,7 @@ const canSeek = () => { const s = vid.seekable; return s.length > 0 && s.end(s.l
 const spin = on => { $('spin').hidden = !on; };
 function open(v) {
   if (tv && cur === v && tv.mid) { $('player').hidden = false; document.body.style.overflow = 'hidden'; castUi(); wake(); return; }
-  cur = v; step = 0; refreshed = false; retries = 0; fixed = spare = '';
+  cur = v; step = 0; refreshed = false; retries = 0; fixed = spare = ''; report = [];
   tries = good[v.id] ? [good[v.id], ...FORMATS.filter(f => f !== good[v.id])] : FORMATS;
   resumeAt = pos[v.id] ? pos[v.id].t : 0;
   $('now').textContent = fullName(v); $('next').hidden = !nextOf(v);
@@ -290,7 +310,9 @@ function tryPlay() {
   $('msg').textContent = '영상을 여는 중…'; startedAt = 0;
   spin(true);
   if (tv) return castLoad();
-  vid.src = cur.src + (fixed || tries[step]);
+  unload();
+  const f = fixed || tries[step];
+  if (f === HLS && proxy) stream(cur.src + f); else vid.src = cur.src + f;
   vid.play().catch(() => {}); // 자동재생이 막히면 재생 버튼을 누르면 된다
 }
 vid.onloadedmetadata = () => {
@@ -298,7 +320,7 @@ vid.onloadedmetadata = () => {
   if (canSeek()) {
     if (good[cur.id] !== tries[step]) { good[cur.id] = tries[step]; try { localStorage.setItem('pf_fmt', JSON.stringify(good)); } catch (e) {} }
   } else if (!fixed) { // 건너뛸 수 없는 형식: 적어 두고 다음 형식을 본다
-    spare = spare || tries[step];
+    spare = spare || tries[step]; report.push(tries[step].slice(1) + ' 이동불가');
     if (step + 1 < tries.length) { step++; return tryPlay(); }
     fixed = spare; return tryPlay();
   }
@@ -309,13 +331,14 @@ let spare = '';
 vid.onwaiting = vid.onseeking = () => { if (!tv && cur) spin(true); };
 vid.onplaying = vid.oncanplay = () => spin(false);
 vid.onseeked = () => { if (vid.readyState > 2) spin(false); };
-vid.onerror = () => { if (cur && !tv) failed(); };
+vid.onerror = () => { if (cur && !tv && !hls) failed(); }; // 스트리밍 오류는 stream() 이 처리
 async function failed() {
   if (nowAt()) resumeAt = nowAt();
   // 잘 나오다 끊기면(주소 만료, 와이파이 끊김, 건너뛰기 실패) 같은 형식으로 보던 곳부터 다시 연결
   if (startedAt && Date.now() - startedAt > 60000) { refreshed = false; retries = 0; }
   if (startedAt && retries++ < 3) return tryPlay();
-  if (!fixed && ++step < tries.length) return tryPlay();
+  if (!fixed) report.push((list()[step] || '').slice(1) + ' 오류' + (!tv && hls ? ' ' + hlsError : !tv && vid.error ? vid.error.code : ''));
+  if (!fixed && ++step < list().length) return tryPlay();
   if (!fixed && spare) { fixed = spare; return tryPlay(); }
   const mine = cur;
   if (!refreshed) {
@@ -327,7 +350,7 @@ async function failed() {
     } catch (e) { if (cur === mine) { spin(false); $('msg').textContent = errText(e); } return; }
   }
   spin(false);
-  $('msg').textContent = '재생할 수 없습니다. 방금 올린 영상이면 구글포토에서 처리가 끝난 뒤 다시 시도해 주세요.';
+  $('msg').textContent = '재생할 수 없습니다. 방금 올린 영상이면 구글포토에서 처리가 끝난 뒤 다시 시도해 주세요.\n진단: ' + report.join(', ');
 }
 let lastSave = 0;
 // 휴대폰과 TV 중 지금 재생하는 쪽의 상태
@@ -337,7 +360,7 @@ const paused = () => tv ? tv.state !== 'PLAYING' && tv.state !== 'BUFFERING' : v
 function jump(t) {
   t = Math.max(0, Math.min(total() - .5, t));
   if (!tv && !canSeek()) {
-    if (startedAt) { $('msg').textContent = '이 영상은 구글이 아직 변환 중이라 옮길 수 없어요. 나중에 다시 열어 보세요.'; setTimeout(() => { if (startedAt) $('msg').textContent = ''; }, 4000); }
+    if (startedAt) { $('msg').textContent = '지금은 이 영상을 앞뒤로 옮길 수 없어요.\n진단: ' + report.join(', '); setTimeout(() => { if (startedAt) $('msg').textContent = ''; }, 8000); }
     return false;
   }
   if (!tv) { vid.currentTime = t; resumeAt = t; }
@@ -372,7 +395,7 @@ function close(ended) {
   release(); spin(false);
   if (ended !== true) remember();
   if (!tv || ended === true) cur = null; // TV 재생은 목록으로 나가도 계속된다
-  $('tv').hidden = true; stopScan(); vid.pause(); vid.removeAttribute('src'); vid.load();
+  $('tv').hidden = true; stopScan(); vid.pause(); unload(); vid.removeAttribute('src'); vid.load();
   if (document.fullscreenElement) document.exitFullscreen();
   $('player').hidden = true; document.body.style.overflow = shown === null ? '' : 'hidden'; castUi(); render();
 }
@@ -522,8 +545,9 @@ function castUi() {
 function castTo(id) {
   stopScan();
   remember(); resumeAt = cur ? vid.currentTime || resumeAt : 0;
+  step = retries = 0; refreshed = false; fixed = spare = '';
   tv = { id, name: found[id], state: 'IDLE', time: resumeAt, at: Date.now(), dur: 0 };
-  vid.pause(); vid.removeAttribute('src'); vid.load();
+  vid.pause(); unload(); vid.removeAttribute('src'); vid.load();
   $('msg').textContent = tv.name + '에 연결하는 중…';
   castUi(); native.castConnect(id);
 }
@@ -532,7 +556,7 @@ function castLoad() {
   if (!tv.transport) return;
   $('msg').textContent = tv.name + '에서 여는 중…';
   tv.load = send('media', tv.transport, { type: 'LOAD', sessionId: tv.session, autoplay: true, currentTime: resumeAt, media: {
-    contentId: cur.src + tries[step], contentType: 'video/mp4', streamType: 'BUFFERED',
+    contentId: cur.src + list()[step], contentType: 'video/mp4', streamType: 'BUFFERED',
     metadata: { metadataType: 0, title: fullName(cur), images: [{ url: cur.src + '=w1280-h720' }] } } });
   castUi();
 }
