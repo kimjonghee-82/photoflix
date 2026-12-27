@@ -14,6 +14,8 @@ button{cursor:pointer;border:0}
 header{position:absolute;z-index:2;inset:0 0 auto;display:flex;justify-content:space-between;align-items:center;padding:16px var(--pad)}
 .logo{color:var(--red);font-size:26px;font-weight:900;letter-spacing:-1px}
 .btn{background:rgba(70,70,70,.85);padding:10px 18px;border-radius:4px;font-weight:700}
+.btn{white-space:nowrap}#now{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:480px){header .btn,#top .btn{padding:9px 12px;font-size:14px}.logo{font-size:23px}#top{gap:8px;padding:12px}}
 .btn.red{background:var(--red)}.btn.white{background:#fff;color:#000;font-size:18px;padding:12px 28px}
 #hero{position:relative;height:min(68vh,620px);display:flex;align-items:flex-end;padding:0 var(--pad) 56px;background:#222 center/cover}
 #hero:before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,var(--bg),transparent 55%),linear-gradient(90deg,rgba(0,0,0,.7),transparent 70%)}
@@ -51,7 +53,7 @@ h2{font-size:20px;margin:26px var(--pad) 4px}
 #empty{padding:140px var(--pad);text-align:center;color:var(--dim);line-height:1.8}
 #player{position:fixed;inset:0;background:#000;z-index:10}
 #player video{width:100%;height:100%;display:block;object-fit:contain;touch-action:none;user-select:none;-webkit-user-select:none}
-#top{position:absolute;z-index:1;inset:0 0 auto;display:flex;gap:14px;align-items:center;padding:14px 18px;background:linear-gradient(rgba(0,0,0,.75),transparent);transition:opacity .3s}
+#top{position:absolute;z-index:1;inset:0 0 auto;display:flex;gap:min(14px,2vw);align-items:center;padding:14px min(18px,3vw);background:linear-gradient(rgba(0,0,0,.75),transparent);transition:opacity .3s}
 .off #top,.off #mid,.off #low{opacity:0;pointer-events:none}
 #mid,#low{position:absolute;z-index:1;transition:opacity .3s}
 #mid{inset:0;display:flex;justify-content:center;align-items:center;gap:clamp(24px,9vw,90px);pointer-events:none}
@@ -68,7 +70,13 @@ h2{font-size:20px;margin:26px var(--pad) 4px}
 #sub{position:absolute;z-index:2;inset:auto 0 0;margin:auto;max-width:520px;max-height:90%;overflow:auto;background:#1f1f1f;padding:20px;border-radius:12px 12px 0 0}
 #sub h2{margin:0 0 6px}#sub p{color:var(--dim);font-size:14px;margin:0 0 12px;min-height:1.4em}#sub .tools{margin:0 0 14px}
 #sub input[type=text]{margin:0;flex:1 1 180px}
-#tv{position:absolute;z-index:2;inset:auto 0 0;margin:auto;max-width:520px;max-height:90%;overflow:auto;background:#1f1f1f;padding:20px;border-radius:12px 12px 0 0}
+.cast{width:44px;height:44px;padding:9px;background:none;flex:none}.cast svg{width:26px;height:26px;fill:#fff;display:block;filter:drop-shadow(0 1px 2px #000)}
+.cast .on{display:none}.cast.linked svg{fill:#ff3b45}.cast.linked .on{display:block}
+#detail>.cast{position:absolute;z-index:1;top:14px;right:14px}
+header .acts{align-items:center;gap:6px}
+#spin{position:absolute;top:50%;left:50%;width:92px;height:92px;margin:-46px;border:5px solid rgba(255,255,255,.25);border-top-color:var(--red);border-radius:50%;animation:spin 1s linear infinite;pointer-events:none}
+@keyframes spin{to{transform:rotate(1turn)}}
+#tv{position:fixed;z-index:12;inset:auto 0 0;margin:auto;max-width:520px;max-height:90%;overflow:auto;background:#1f1f1f;padding:20px;border-radius:12px 12px 0 0}
 #tv h2{margin:0 0 6px}#tv p{color:var(--dim);font-size:14px;margin:0 0 12px;line-height:1.5}
 #tvs .btn{display:block;width:100%;text-align:left;margin-bottom:8px;padding:14px}
 #bar{position:fixed;z-index:8;left:0;right:0;bottom:0;display:flex;gap:10px;align-items:center;background:#2a2a2a;padding:10px 16px;border-top:2px solid var(--red)}
@@ -274,13 +282,13 @@ window.google = { script: { run: { withSuccessHandler: ok => ({ withFailureHandl
 </head>
 <body>
 <header><span class="logo">포토플릭스</span>
-<span><button class="btn" id="manage" aria-pressed="false">관리</button> <button class="btn red" id="add">+ 영상 추가</button></span></header>
+<span class="acts"><button class="cast" aria-label="TV로 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 18v3h3c0-1.66-1.34-3-3-3zm0-4v2c2.76 0 5 2.24 5 5h2c0-3.87-3.13-7-7-7zm0-4v2c4.97 0 9 4.03 9 9h2c0-6.08-4.93-11-11-11zm20-7H3c-1.1 0-2 .9-2 2v3h2V5h18v14h-7v2h7c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/><path class="on" d="M19 7H5v1.63c3.96 1.28 7.09 4.41 8.37 8.37H19V7z"/></svg></button><button class="btn" id="manage" aria-pressed="false">관리</button> <button class="btn red" id="add">+ 추가</button></span></header>
 <section id="hero" hidden><div><h1 id="heroTitle"></h1><p class="sub" id="heroSub"></p><button class="btn white" id="heroPlay">▶ 재생</button> <button class="btn" id="heroMore">회차 보기</button></div></section>
 <main id="rows"></main>
 <p id="empty">불러오는 중…</p>
 
 <section id="detail" role="dialog" aria-labelledby="dTitle" hidden>
-  <button class="btn" id="shut">← 홈</button>
+  <button class="btn" id="shut">← 홈</button><button class="cast" aria-label="TV로 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 18v3h3c0-1.66-1.34-3-3-3zm0-4v2c2.76 0 5 2.24 5 5h2c0-3.87-3.13-7-7-7zm0-4v2c4.97 0 9 4.03 9 9h2c0-6.08-4.93-11-11-11zm20-7H3c-1.1 0-2 .9-2 2v3h2V5h18v14h-7v2h7c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/><path class="on" d="M19 7H5v1.63c3.96 1.28 7.09 4.41 8.37 8.37H19V7z"/></svg></button>
   <div id="cover"><h1 id="dTitle"></h1></div>
   <div id="info"><p class="sub" id="dSub"></p><button class="btn white" id="go"></button>
     <div class="tools"><button class="btn" id="addEp">+ 회차 추가</button><button class="btn" id="dManage"></button><button class="btn" id="dEdit">시리즈 이름 바꾸기</button></div>
@@ -288,16 +296,13 @@ window.google = { script: { run: { withSuccessHandler: ok => ({ withFailureHandl
 </section>
 
 <div id="player" hidden>
-  <div id="top"><button class="btn" id="back">← 목록</button><strong id="now" style="flex:1"></strong><button class="btn" id="next">다음 화 ▶</button></div>
+  <div id="top"><button class="btn" id="back" aria-label="목록으로">←</button><strong id="now" style="flex:1"></strong><button class="cast" aria-label="TV로 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 18v3h3c0-1.66-1.34-3-3-3zm0-4v2c2.76 0 5 2.24 5 5h2c0-3.87-3.13-7-7-7zm0-4v2c4.97 0 9 4.03 9 9h2c0-6.08-4.93-11-11-11zm20-7H3c-1.1 0-2 .9-2 2v3h2V5h18v14h-7v2h7c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/><path class="on" d="M19 7H5v1.63c3.96 1.28 7.09 4.41 8.37 8.37H19V7z"/></svg></button><button class="btn" id="next">다음 화 ▶</button></div>
   <video id="video" playsinline></video>
-  <div id="cap"></div><div id="hop" hidden></div><div id="fast" hidden>2배속 ▶▶</div>
+  <div id="cap"></div><div id="hop" hidden></div><div id="spin" hidden></div><div id="fast" hidden>2배속 ▶▶</div>
   <div id="msg" role="status"></div>
   <div id="mid"><button id="rew" aria-label="10초 뒤로">⟲<br>10초</button><button id="pp" aria-label="재생/일시정지">▶</button><button id="fwd" aria-label="10초 앞으로">⟳<br>10초</button></div>
   <div id="low"><input type="range" id="seek" min="0" max="1000" value="0" aria-label="재생 위치">
-    <div id="ctl"><span id="clock">0:00 / 0:00</span><button class="btn" id="rate" aria-label="재생 속도">1배속</button><button class="btn" id="cc">자막</button><button class="btn" id="tvBtn" hidden>TV</button><button class="btn" id="fs">전체 화면</button></div></div>
-  <div id="tv" hidden><h2>TV로 보기</h2><p id="tvInfo" role="status"></p><div id="tvs"></div>
-    <div class="tools" id="tvOn"><button class="btn" id="volDown">소리 −</button><button class="btn" id="volUp">소리 +</button><button class="btn red" id="tvOff">TV 재생 끝내기</button></div>
-    <button class="btn white" id="tvShut" style="margin-top:12px">닫기</button></div>
+    <div id="ctl"><span id="clock">0:00 / 0:00</span><button class="btn" id="rate" aria-label="재생 속도">1배속</button><button class="btn" id="cc">자막</button><button class="btn" id="fs">전체 화면</button></div></div>
   <div id="sub" hidden><h2>자막</h2><p id="subInfo" role="status"></p>
     <div class="tools"><button class="btn red" id="subPick">자막 파일 불러오기</button><button class="btn" id="subOn"></button></div>
     <div class="tools"><input type="text" id="subText" maxlength="200" aria-label="자막 내용" placeholder="지금 장면에 넣을 자막"><button class="btn" id="subAdd">넣기</button></div>
@@ -305,6 +310,10 @@ window.google = { script: { run: { withSuccessHandler: ok => ({ withFailureHandl
     <button class="btn white" id="subShut">닫기</button>
     <input type="file" id="subFile" accept=".srt,.vtt,.smi,text/*,application/*" hidden></div>
 </div>
+
+<div id="tv" role="dialog" aria-label="TV로 보기" hidden><h2>TV로 보기</h2><p id="tvInfo" role="status"></p><div id="tvs"></div>
+    <div class="tools" id="tvOn"><button class="btn" id="volDown">소리 −</button><button class="btn" id="volUp">소리 +</button><button class="btn red" id="tvOff">TV 재생 끝내기</button></div>
+    <button class="btn white" id="tvShut" style="margin-top:12px">닫기</button></div>
 
 <div id="bar" hidden><span id="barText"></span><button class="btn" id="barOpen">열기</button><button class="btn red" id="barOff">끝내기</button></div>
 <div id="update" hidden><span>새 버전이 준비됐어요.</span><button class="btn red" id="apply">지금 적용</button></div>
@@ -382,7 +391,7 @@ function tools(v) {
 function render() {
   const rows = $('rows'); rows.textContent = '';
   $('empty').hidden = !!videos.length; $('hero').hidden = !videos.length;
-  $('empty').textContent = '아직 영상이 없습니다. 오른쪽 위 "+ 영상 추가"를 눌러 공유링크를 넣어 주세요.';
+  $('empty').textContent = '아직 영상이 없습니다. 오른쪽 위 "+ 추가"를 눌러 공유링크를 넣어 주세요.';
   // 홈에는 시리즈마다 카드 하나만 보인다
   const names = new Set(), items = videos.filter(v => !v.series || !names.has(v.series) && names.add(v.series));
   if (items.length) {
@@ -442,13 +451,22 @@ async function load() {
   catch (e) { $('empty').hidden = false; $('empty').textContent = '목록을 불러오지 못했습니다: ' + errText(e); }
 }
 
-/* 재생: 1080p → 720p → 360p → 원본 순으로 시도, 모두 실패하면 새 주소를 받아 한 번 더 */
+/* 재생: 1080p → 720p → 360p → 원본 순으로 시도한다.
+   원본(=dv)이나 구글이 아직 변환 중인 형식은 건너뛰기를 지원하지 않아 옮기면 처음으로 돌아간다.
+   그래서 건너뛸 수 있는 형식을 먼저 찾고, 하나도 없을 때만 그런 형식으로 튼다. */
 const FORMATS = ['=m37', '=m22', '=m18', '=dv'];
 const vid = $('video');
 let cur = null, step = 0, refreshed = false, resumeAt = 0, startedAt = 0;
+let tries = FORMATS, fixed = '', retries = 0; // fixed: 건너뛸 수 없지만 그것밖에 없어 쓰는 형식
+let good = {}; // 영상마다 잘 나왔던 형식 (다음엔 이것부터)
+try { good = JSON.parse(localStorage.getItem('pf_fmt')) || {}; } catch (e) {}
+const canSeek = () => { const s = vid.seekable; return s.length > 0 && s.end(s.length - 1) > 1; };
+const spin = on => { $('spin').hidden = !on; };
 function open(v) {
   if (tv && cur === v && tv.mid) { $('player').hidden = false; document.body.style.overflow = 'hidden'; castUi(); wake(); return; }
-  cur = v; step = 0; refreshed = false; resumeAt = pos[v.id] ? pos[v.id].t : 0;
+  cur = v; step = 0; refreshed = false; retries = 0; fixed = spare = '';
+  tries = good[v.id] ? [good[v.id], ...FORMATS.filter(f => f !== good[v.id])] : FORMATS;
+  resumeAt = pos[v.id] ? pos[v.id].t : 0;
   $('now').textContent = fullName(v); $('next').hidden = !nextOf(v);
   if (v.series) { last[v.series] = v.id; saveSeen(); }
   $('player').hidden = false; document.body.style.overflow = 'hidden';
@@ -457,37 +475,61 @@ function open(v) {
 }
 function tryPlay() {
   $('msg').textContent = '영상을 여는 중…'; startedAt = 0;
+  spin(true);
   if (tv) return castLoad();
-  vid.src = cur.src + FORMATS[step];
+  vid.src = cur.src + (fixed || tries[step]);
   vid.play().catch(() => {}); // 자동재생이 막히면 재생 버튼을 누르면 된다
 }
-vid.onloadedmetadata = () => { startedAt = Date.now(); $('msg').textContent = ''; vid.playbackRate = rate; if (resumeAt) vid.currentTime = resumeAt; };
+vid.onloadedmetadata = () => {
+  if (!cur || tv) return;
+  if (canSeek()) {
+    if (good[cur.id] !== tries[step]) { good[cur.id] = tries[step]; try { localStorage.setItem('pf_fmt', JSON.stringify(good)); } catch (e) {} }
+  } else if (!fixed) { // 건너뛸 수 없는 형식: 적어 두고 다음 형식을 본다
+    spare = spare || tries[step];
+    if (step + 1 < tries.length) { step++; return tryPlay(); }
+    fixed = spare; return tryPlay();
+  }
+  startedAt = Date.now(); $('msg').textContent = ''; vid.playbackRate = rate;
+  if (resumeAt && canSeek()) vid.currentTime = resumeAt;
+};
+let spare = '';
+vid.onwaiting = vid.onseeking = () => { if (!tv && cur) spin(true); };
+vid.onplaying = vid.oncanplay = () => spin(false);
+vid.onseeked = () => { if (vid.readyState > 2) spin(false); };
 vid.onerror = () => { if (cur && !tv) failed(); };
 async function failed() {
   if (nowAt()) resumeAt = nowAt();
-  // 1분 넘게 잘 나오다 끊기면 재생 주소 만료(약 2시간)이므로 같은 화질로 다시 연결
-  if (startedAt && Date.now() - startedAt > 60000) { refreshed = false; return tryPlay(); }
-  if (++step < FORMATS.length) return tryPlay();
+  // 잘 나오다 끊기면(주소 만료, 와이파이 끊김, 건너뛰기 실패) 같은 형식으로 보던 곳부터 다시 연결
+  if (startedAt && Date.now() - startedAt > 60000) { refreshed = false; retries = 0; }
+  if (startedAt && retries++ < 3) return tryPlay();
+  if (!fixed && ++step < tries.length) return tryPlay();
+  if (!fixed && spare) { fixed = spare; return tryPlay(); }
   const mine = cur;
   if (!refreshed) {
     refreshed = true; $('msg').textContent = '영상 주소를 새로 받는 중…';
     try {
       const v = await call('refreshVideo', mine.id);
       if (cur !== mine) return;
-      mine.src = v.src; step = 0; return tryPlay();
-    } catch (e) { if (cur === mine) $('msg').textContent = errText(e); return; }
+      mine.src = v.src; step = 0; fixed = spare = ''; return tryPlay();
+    } catch (e) { if (cur === mine) { spin(false); $('msg').textContent = errText(e); } return; }
   }
+  spin(false);
   $('msg').textContent = '재생할 수 없습니다. 방금 올린 영상이면 구글포토에서 처리가 끝난 뒤 다시 시도해 주세요.';
 }
 let lastSave = 0;
 // 휴대폰과 TV 중 지금 재생하는 쪽의 상태
 const nowAt = () => tv ? tv.time + (tv.state === 'PLAYING' ? (Date.now() - tv.at) / 1000 : 0) : vid.currentTime;
-const total = () => tv ? tv.dur || cur && cur.ms / 1000 || 0 : vid.duration || 0;
+const total = () => tv ? tv.dur || cur && cur.ms / 1000 || 0 : isFinite(vid.duration) && vid.duration || cur && startedAt && cur.ms / 1000 || 0;
 const paused = () => tv ? tv.state !== 'PLAYING' && tv.state !== 'BUFFERING' : vid.paused;
 function jump(t) {
   t = Math.max(0, Math.min(total() - .5, t));
-  if (!tv) vid.currentTime = t;
-  else if (tv.mid) { castMedia({ type: 'SEEK', currentTime: t }); tv.time = t; tv.at = Date.now(); }
+  if (!tv && !canSeek()) {
+    if (startedAt) { $('msg').textContent = '이 영상은 구글이 아직 변환 중이라 옮길 수 없어요. 나중에 다시 열어 보세요.'; setTimeout(() => { if (startedAt) $('msg').textContent = ''; }, 4000); }
+    return false;
+  }
+  if (!tv) { vid.currentTime = t; resumeAt = t; }
+  else if (tv.mid) { castMedia({ type: 'SEEK', currentTime: t }); tv.time = t; tv.at = Date.now(); spin(true); }
+  return true;
 }
 function remember() {
   const t = nowAt(), d = total();
@@ -514,7 +556,7 @@ function finished() {
 $('next').onclick = () => { remember(); const n = nextOf(cur); if (n) open(n); };
 function close(ended) {
   if (!cur) return;
-  release();
+  release(); spin(false);
   if (ended !== true) remember();
   if (!tv || ended === true) cur = null; // TV 재생은 목록으로 나가도 계속된다
   $('tv').hidden = true; stopScan(); vid.pause(); vid.removeAttribute('src'); vid.load();
@@ -530,7 +572,7 @@ function wake() { $('player').classList.remove('off'); clearTimeout(idle); idle 
 let hopTimer, hopSum = 0;
 function skip(sec) {
   if (!total()) return;
-  jump(nowAt() + sec);
+  if (jump(nowAt() + sec) === false) return;
   hopSum = Math.sign(hopSum) === Math.sign(sec) ? hopSum + sec : sec;
   const h = $('hop'); h.hidden = false; h.textContent = (hopSum > 0 ? '+' : '−') + Math.abs(hopSum) + '초';
   h.style.left = sec < 0 ? '8%' : 'auto'; h.style.right = sec > 0 ? '8%' : 'auto';
@@ -637,34 +679,36 @@ $('subDel').onclick = () => { if (confirm('이 영상의 자막을 모두 지울
 const native = window.PhotoflixNative && PhotoflixNative.castScan ? PhotoflixNative : null;
 const NS = 'urn:x-cast:com.google.cast.', RECEIVER = 'CC1AD845'; // 구글 기본 재생기
 let found = {}, scanning = false, request = 1, scanTimer;
-$('tvBtn').hidden = !native;
+const casts = [...document.querySelectorAll('.cast')];
+casts.forEach(b => { b.hidden = !native; b.onclick = castPanel; });
 function stopScan() { if (scanning) { scanning = false; clearTimeout(scanTimer); native.castStopScan(); } }
 const send = (ns, to, msg) => { msg.requestId = ++request; native.castSend(NS + ns, to, JSON.stringify(msg)); return request; };
 const castMedia = msg => send('media', tv.transport, Object.assign({ mediaSessionId: tv.mid }, msg));
-$('tvBtn').onclick = () => {
+function castPanel() {
+  if (document.fullscreenElement) document.exitFullscreen();
   $('sub').hidden = true; $('tv').hidden = false; found = {}; castUi();
   if (tv) return;
   $('tvInfo').textContent = 'TV를 찾는 중… 휴대폰과 TV가 같은 와이파이에 있어야 해요.';
   scanning = true; native.castScan();
   scanTimer = setTimeout(() => { if (!Object.keys(found).length) $('tvInfo').textContent = 'TV를 찾지 못했어요. 크롬캐스트나 구글 TV가 켜져 있고, 휴대폰이 같은 와이파이에 연결됐는지 확인해 주세요.'; }, 10000);
-};
+}
 $('tvShut').onclick = () => { $('tv').hidden = true; stopScan(); wake(); };
 function castUi() {
   const vis = !$('player').hidden;
   $('tvs').textContent = '';
   if (!tv) Object.keys(found).forEach(id => { const b = el('button', 'btn', found[id]); b.onclick = () => castTo(id); $('tvs').append(b); });
   $('tvOn').hidden = !tv; $('rate').hidden = $('fs').hidden = !!tv;
-  $('tvBtn').textContent = tv ? 'TV 연결됨' : 'TV';
+  casts.forEach(b => { b.classList.toggle('linked', !!tv); b.setAttribute('aria-label', tv ? tv.name + ' 연결됨' : 'TV로 보기'); });
   $('bar').hidden = !tv || !cur || vis;
   if (tv) {
-    $('tvInfo').textContent = tv.name + (tv.transport ? '에 연결됐어요.' : '에 연결하는 중…');
+    $('tvInfo').textContent = tv.name + (tv.transport ? '에 연결됐어요.' + (cur ? '' : ' 볼 영상을 고르면 TV에서 나와요.') : '에 연결하는 중…');
     if (cur) { $('barText').textContent = tv.name + ' · ' + fullName(cur); vid.poster = cur.src + '=w1280-h720'; }
     $('pp').textContent = paused() ? '▶' : '❚❚'; wake();
   } else vid.removeAttribute('poster');
 }
 function castTo(id) {
   stopScan();
-  remember(); resumeAt = vid.currentTime || resumeAt;
+  remember(); resumeAt = cur ? vid.currentTime || resumeAt : 0;
   tv = { id, name: found[id], state: 'IDLE', time: resumeAt, at: Date.now(), dur: 0 };
   vid.pause(); vid.removeAttribute('src'); vid.load();
   $('msg').textContent = tv.name + '에 연결하는 중…';
@@ -675,7 +719,7 @@ function castLoad() {
   if (!tv.transport) return;
   $('msg').textContent = tv.name + '에서 여는 중…';
   tv.load = send('media', tv.transport, { type: 'LOAD', sessionId: tv.session, autoplay: true, currentTime: resumeAt, media: {
-    contentId: cur.src + FORMATS[step], contentType: 'video/mp4', streamType: 'BUFFERED',
+    contentId: cur.src + tries[step], contentType: 'video/mp4', streamType: 'BUFFERED',
     metadata: { metadataType: 0, title: fullName(cur), images: [{ url: cur.src + '=w1280-h720' }] } } });
   castUi();
 }
@@ -686,9 +730,10 @@ function castFail(load) { // 같은 실패가 두 번 통보될 수 있어 한 �
 function castEnd(note) { // TV 연결이 끝났을 때: 보던 화면이면 휴대폰에서 이어 본다
   if (!tv) return;
   remember(); resumeAt = nowAt(); tv = null; $('tv').hidden = true;
+  spin(false);
   if (!cur) return castUi();
   if ($('player').hidden) { cur = null; castUi(); render(); }
-  else { step = 0; refreshed = false; castUi(); tryPlay(); }
+  else { step = retries = 0; refreshed = false; fixed = spare = ''; castUi(); tryPlay(); }
   if (note) { $('hop').hidden = true; $('now').textContent = note; }
 }
 function castStop() {
@@ -713,7 +758,7 @@ function castEvent(e) {
     if (app && app.transportId !== tv.transport) {
       tv.transport = app.transportId; tv.session = app.sessionId;
       send('tp.connection', tv.transport, { type: 'CONNECT' });
-      if (cur) castLoad();
+      if (cur) castLoad(); else castUi();
     } else if (!app && tv.transport) { native.castClose(); castEnd('TV에서 재생이 끝나 휴대폰에서 이어 봅니다'); }
     else if (!app && !tv.launched) { tv.launched = true; send('receiver', 'receiver-0', { type: 'LAUNCH', appId: RECEIVER }); }
   } else if (d.type === 'LAUNCH_ERROR') { native.castClose(); castEnd('TV에서 재생기를 열지 못했습니다'); }
@@ -731,6 +776,7 @@ function castEvent(e) {
     tv.state = s.playerState; tv.at = Date.now();
     if (s.currentTime !== undefined) tv.time = s.currentTime;
     if (s.media && s.media.duration) tv.dur = s.media.duration;
+    spin(tv.state === 'BUFFERING' || tv.state === 'LOADING');
     if (tv.state === 'PLAYING' && !startedAt) startedAt = Date.now();
     $('msg').textContent = tv.name + '에서 재생 중'; castUi(); tick();
   }
@@ -799,7 +845,7 @@ load();
 <script>
 function goBack() {
   const on = !$('player').hidden;
-  if (on && !$('tv').hidden) { $('tvShut').click(); return true; }
+  if (!$('tv').hidden) { $('tvShut').click(); return true; }
   if (on && !$('sub').hidden) { $('sub').hidden = true; return true; }
   if (on) { close(); return true; }
   if ($('dlg').open) { $('dlg').close(); return true; }
@@ -811,4 +857,4 @@ function fromShare(text) { if (!$('player').hidden) close(); if (!$('dlg').open)
 </script>
 </body>
 </html>
-<!--photoflix:4-->
+<!--photoflix:5-->

@@ -1,6 +1,6 @@
 // Index.html + Code.gs 를 합쳐 앱 화면(assets/index.html)을 만든다. 실행: node make-assets.js
 const fs = require('fs'), D = __dirname + '/';
-const VERSION = 4; // 올릴 때마다 1씩 늘린다. 앱은 더 큰 번호만 받는다.
+const VERSION = 5; // 올릴 때마다 1씩 늘린다. 앱은 더 큰 번호만 받는다.
 const shim = `<title>포토플릭스</title><meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
 const store_ = (() => {
@@ -28,7 +28,7 @@ window.google = { script: { run: { withSuccessHandler: ok => ({ withFailureHandl
 const tail = `<script>
 function goBack() {
   const on = !$('player').hidden;
-  if (on && !$('tv').hidden) { $('tvShut').click(); return true; }
+  if (!$('tv').hidden) { $('tvShut').click(); return true; }
   if (on && !$('sub').hidden) { $('sub').hidden = true; return true; }
   if (on) { close(); return true; }
   if ($('dlg').open) { $('dlg').close(); return true; }
@@ -40,5 +40,6 @@ function fromShare(text) { if (!$('player').hidden) close(); if (!$('dlg').open)
 </script>
 </body>`;
 const h = fs.readFileSync(D + '../Index.html', 'utf8').replace('</head>', () => shim).replace('</body>', () => tail).trimEnd() + `\n<!--photoflix:${VERSION}-->\n`;
+fs.mkdirSync(D + 'assets', { recursive: true });
 fs.writeFileSync(D + 'assets/index.html', h);
 fs.writeFileSync(D + '../app.html', h); // 자동 업데이트용으로 GitHub에 올리는 파일
