@@ -1,9 +1,10 @@
 // Index.html + Code.gs 를 합쳐 앱 화면(assets/index.html)을 만든다. 실행: node make-assets.js
 const fs = require('fs'), D = __dirname + '/';
-const VERSION = 7; // 올릴 때마다 1씩 늘린다. 앱은 더 큰 번호만 받는다.
+const VERSION = 8; // 올릴 때마다 1씩 늘린다. 앱은 더 큰 번호만 받는다.
 const hls = fs.readFileSync(D + '../lib/hls.light.min.js', 'utf8').replace(/\n?\/\/# sourceMappingURL.*/, ''); // hls.js 1.5.20, Apache-2.0
 const shim = `<title>포토플릭스</title><meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
+window.PF_VERSION = ${VERSION};
 const store_ = (() => {
   let d = JSON.parse(localStorage.getItem('pf_videos') || 'null');
   const save = () => localStorage.setItem('pf_videos', JSON.stringify(d));
@@ -31,16 +32,18 @@ ${hls}
 </head>`;
 const tail = `<script>
 function goBack() {
+  const open = [...document.querySelectorAll('dialog[open]')].pop();
+  if (open) { open.close(); return true; }
+  if (!$('who').hidden) return false;
   const on = !$('player').hidden;
   if (!$('tv').hidden) { $('tvShut').click(); return true; }
   if (on && !$('sub').hidden) { $('sub').hidden = true; return true; }
   if (on) { close(); return true; }
-  if ($('dlg').open) { $('dlg').close(); return true; }
   if (shown !== null) { hideSeries(); return true; }
   return false;
 }
 function updateReady() { $('update').hidden = $('apply').hidden = false; $('updateText').textContent = '새 버전이 준비됐어요.'; $('apply').textContent = '지금 적용'; $('apply').onclick = () => PhotoflixNative.apply(); }
-function fromShare(text) { if (!$('player').hidden) close(); if (!$('dlg').open) form('add'); $('form').link.value = text; $('form').series.focus(); }
+function fromShare(text) { addShared(text); }
 </script>
 </body>`;
 const h = fs.readFileSync(D + '../Index.html', 'utf8').replace('</head>', () => shim).replace('</body>', () => tail).trimEnd() + `\n<!--photoflix:${VERSION}-->\n`;

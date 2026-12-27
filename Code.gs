@@ -24,9 +24,10 @@ function listVideos() {
 
 /**
  * 공유링크 등록. series 를 주면 그 시리즈의 다음 화로 붙는다.
+ * allow: 볼 수 있는 프로필 id 목록. ['*'] 는 모두, [] 는 주인(나)만.
  * 영상이 여러 개인 앨범 링크는 시리즈 이름이 없어도 시리즈로 만든다.
  */
-function addVideos(link, title, category, series) {
+function addVideos(link, title, category, series, allow) {
   link = checkLink_(link);
   title = clean_(title, 100);
   series = clean_(series, 60);
@@ -49,7 +50,8 @@ function addVideos(link, title, category, series) {
     props['v_' + id] = JSON.stringify({
       id: id, link: link, key: f.key, src: f.src, ms: f.ms,
       title: title && fresh.length > 1 ? title + ' ' + (i + 1) : title,
-      series: series, category: category || '내 영상', added: added, order: last + 1 + i
+      series: series, category: category || '내 영상', added: added, order: last + 1 + i,
+      allow: allow || []
     });
   });
   PropertiesService.getScriptProperties().setProperties(props);
@@ -61,7 +63,7 @@ function deleteVideo(id) {
 }
 
 /** 제목·시리즈·분류 바꾸기. 다른 시리즈로 옮기면 그 시리즈의 마지막 화가 된다. */
-function editVideo(id, title, category, series) {
+function editVideo(id, title, category, series, allow) {
   const all = listVideos();
   const v = all.filter(function (x) { return x.id === id; })[0];
   if (!v) throw new Error('삭제된 영상입니다.');
@@ -75,12 +77,13 @@ function editVideo(id, title, category, series) {
     if (eps.length) v.category = eps[0].category;
   }
   v.title = title;
+  v.allow = allow || [];
   v.series = series;
   save_([v]);
 }
 
 /** 시리즈 이름·분류 바꾸기 */
-function editSeries(oldName, name, category) {
+function editSeries(oldName, name, category, allow) {
   name = clean_(name, 60);
   if (!name) throw new Error('시리즈 이름을 넣어 주세요.');
   const all = listVideos();
@@ -90,6 +93,7 @@ function editSeries(oldName, name, category) {
   save_(all.filter(function (v) { return v.series === oldName; }).map(function (v) {
     v.series = name;
     v.category = clean_(category, 40) || '내 영상';
+    if (allow) v.allow = allow;
     return v;
   }));
 }
