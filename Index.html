@@ -133,6 +133,7 @@ label.chk{display:flex;align-items:center;gap:10px;margin:0;padding:7px 0;color:
 .ticks{display:flex;flex-wrap:wrap;gap:0 18px}.ticks:empty{display:none}
 .addrow{display:flex;gap:8px;margin-bottom:14px}.addrow input{margin:0;flex:1;min-width:0}.addrow .btn{flex:none}
 .lrow{display:flex;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid #383838}.lrow span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.lrow .btn{padding:9px 11px;font-size:14px}.lrow .btn:disabled{opacity:.35}
+.fillTile{flex:0 0 clamp(116px,28.5vw,180px);aspect-ratio:5/7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:8px;border-radius:7px;background:rgba(255,255,255,.05);border:1px dashed #666;color:#bbb;font-size:14px;font-weight:700}
 #chips .new{background:none;border-style:dashed}
 .center{display:block;margin:14px auto 0}
 fieldset small{color:var(--dim);display:block;line-height:1.5}
@@ -353,9 +354,10 @@ const saveLists = () => { write('pf_lists', lists); write('pf_inlist', inList); 
 const addList = name => { name = name.trim(); if (name && !lists.includes(name)) lists.push(name); return name; };
 function setLists(key, names) { names = [...new Set(names.filter(Boolean))]; if (names.length) inList[key] = names; else delete inList[key]; }
 function moveCategories(all) { // 전에 쓰던 분류를 재생목록으로 옮긴다 (처음 한 번)
-  if (lists) return;
-  lists = [];
-  all.forEach(v => { if (v.category && v.category !== '내 영상') setLists(keyOf(v), [...(inList[keyOf(v)] || []), addList(v.category)]); });
+  if (read('pf_listseed', false)) return;
+  write('pf_listseed', true);
+  if (!lists) { lists = []; all.forEach(v => { if (v.category && v.category !== '내 영상') setLists(keyOf(v), [...(inList[keyOf(v)] || []), addList(v.category)]); }); }
+  if (!lists.length) lists = ['영화', '드라마']; // 처음에는 칸을 보여 준다. 지우면 다시 생기지 않는다
   saveLists();
 }
 
@@ -560,9 +562,14 @@ function render() {
       else note('"' + name + '" 목록이 비어 있어요.');
       if (filter[1] === ':' && owner()) { const b = el('button', 'btn center', '이 목록에 넣을 영상 고르기'); b.onclick = () => fillList(name); rows.append(b); }
     } else {
-      lists.forEach(n => { const l = items.filter(v => listsOf(v).includes(n)); if (l.length) row(n, l.map(v => card(v))); });
+      lists.forEach(n => {
+        const l = items.filter(v => listsOf(v).includes(n)), cards = l.map(v => card(v));
+        if (owner()) { const b = el('button', 'fillTile'); b.append(icon('plus'), l.length ? '영상 넣기' : n + ' 넣기'); b.setAttribute('aria-label', n + ' 목록에 영상 넣기'); b.onclick = () => fillList(n); cards.push(b); }
+        if (cards.length) row(n, cards);
+      });
       const rest = items.filter(v => !listsOf(v).length);
       if (rest.length) row(rest.length === items.length ? '내 영상' : '그 밖의 영상', rest.map(v => card(v)));
+      if (owner() && items.length) { const b = el('button', 'btn center', '+ 목록 추가·관리'); b.onclick = manageLists; rows.append(b); }
     }
   } else if (tab === 'find') {
     const word = $('q').value.trim().toLowerCase().replace(/\s+/g, ''), has = s => (s || '').toLowerCase().replace(/\s+/g, '').includes(word);
