@@ -113,7 +113,7 @@ header .acts{align-items:center;gap:2px}
 .face svg{display:block;width:100%;height:100%}.face .l{fill:none;stroke:#fff;stroke-width:5.5;stroke-linecap:round;stroke-linejoin:round}.face .lk{position:absolute;left:9%;bottom:8%;width:20%;height:20%;stroke:#fff;stroke-width:2.2}
 #who{position:fixed;inset:0;z-index:20;overflow:hidden auto;display:flex;flex-direction:column;background:linear-gradient(#3a1c30,#26120c 24%,#000 48%)}
 #whoTop{flex:1 0 auto;min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:30px;padding:24px 20px 10px}
-#whoTop svg{width:96px;height:115px}#whoTop .brand{color:var(--red);font-weight:900;font-size:17px;letter-spacing:-.5px}
+#whoTop svg{width:96px;height:115px}
 #who h1{margin:0;font-size:clamp(18px,4.8vw,26px);text-align:center;font-weight:700}
 #who p{margin:0 0 13px;text-align:center;color:#aaa;font-size:14px;line-height:20px}
 #whoLow{position:relative;flex:none;padding:0 16px 24px}
@@ -213,7 +213,7 @@ input,textarea{display:block;width:100%;margin-top:6px;background:#333;border:1p
   <div class="acts"><button type="button" class="btn" id="cancel">취소</button><button class="btn red" id="save">추가</button></div>
 </form></dialog>
 
-<section id="who" role="dialog" aria-labelledby="whoTitle"><div id="whoTop"><span class="brand">포토플릭스</span><svg viewBox="0 0 112 132" aria-hidden="true"><defs><linearGradient id="sg1" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#6b2a9e"/><stop offset=".5" stop-color="#d81f5c"/><stop offset="1" stop-color="#ff5a2a"/></linearGradient><linearGradient id="sg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb3c8"/><stop offset="1" stop-color="#c74be0"/></linearGradient></defs><path d="M56 3c15 11 32 16 51 17v45c0 31-21 52-51 64C26 117 5 96 5 65V20C24 19 41 14 56 3z" fill="url(#sg2)"/><path d="M56 14c13 9 27 13 42 14v37c0 26-17 43-42 54-25-11-42-28-42-54V28c15-1 29-5 42-14z" fill="url(#sg1)"/><g id="sLock" fill="none" stroke="#fff" stroke-width="3.500" stroke-linejoin="round" stroke-linecap="round"><rect x="40" y="58" width="32" height="25" rx="3"/><path d="M46 58v-6a10 10 0 0 1 20 0v6M56 67v7"/></g><path id="sPlay" d="M46 48v34l28-17z" fill="#fff"/></svg><h1 id="whoTitle"></h1></div><div id="whoLow"><p>프로필을 선택하세요</p><div id="whos"></div></div></section>
+<section id="who" role="dialog" aria-labelledby="whoTitle"><div id="whoTop"><svg viewBox="0 0 112 132" aria-hidden="true"><defs><linearGradient id="sg1" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#6b2a9e"/><stop offset=".5" stop-color="#d81f5c"/><stop offset="1" stop-color="#ff5a2a"/></linearGradient><linearGradient id="sg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb3c8"/><stop offset="1" stop-color="#c74be0"/></linearGradient></defs><path d="M56 3c15 11 32 16 51 17v45c0 31-21 52-51 64C26 117 5 96 5 65V20C24 19 41 14 56 3z" fill="url(#sg2)"/><path d="M56 14c13 9 27 13 42 14v37c0 26-17 43-42 54-25-11-42-28-42-54V28c15-1 29-5 42-14z" fill="url(#sg1)"/><g id="sLock" fill="none" stroke="#fff" stroke-width="3.500" stroke-linejoin="round" stroke-linecap="round"><rect x="40" y="58" width="32" height="25" rx="3"/><path d="M46 58v-6a10 10 0 0 1 20 0v6M56 67v7"/></g><path id="sPlay" d="M46 48v34l28-17z" fill="#fff"/></svg><h1 id="whoTitle"></h1></div><div id="whoLow"><p>프로필을 선택하세요</p><div id="whos"></div></div></section>
 
 <dialog id="setDlg"><h2>설정</h2><p class="lab">화질</p><div class="seg q"></div><p class="lab" id="qNote"></p>
   <button class="btn wide" id="setMix">있는 영상으로 새 시리즈 만들기</button><button class="btn wide" id="setAuto"></button><button class="btn wide" id="setPro">프로필 관리</button><button class="btn wide" id="setWho">프로필 바꾸기</button>
@@ -260,7 +260,7 @@ const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); retu
 const COLORS = [['#c80812', '#ff4a50'], ['#0a63d8', '#4aa3ff'], ['#0c7a48', '#3fca84'], ['#d99a00', '#f6cf4d'], ['#6b2fa0', '#b06be0'], ['#0b6f7c', '#3cc3cf'], ['#b8326a', '#f77fae']];
 const ICON = {
   play: '<path d="M7 4.500v15l12.500-7.500z" fill="currentColor"/>', plus: '<path d="M12 4v16M4 12h16"/>', check: '<path d="M4.500 12.500l5 5 10-11"/>',
-  lock: '<rect x="5" y="10" width="14" height="10.500" rx="1.500"/><path d="M8 10V7.500a4 4 0 0 1 8 0V10M12 14v2.500"/>', pen: '<path d="M4 20l1-4.500L16.500 4a1.700 1.700 0 0 1 2.400 0L20 5.100a1.700 1.700 0 0 1 0 2.400L8.500 19zM14.500 6l3.500 3.500"/>'
+  lock: '<rect x="5" y="10" width="14" height="10.500" rx="1.500"/><path d="M8 10V7.500a4 4 0 0 1 8 0V10M12 14v2.500"/>'
 };
 const icon = (name, cls) => { const s = el('span'); s.innerHTML = '<svg class="ic ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true">' + ICON[name] + '</svg>'; return s.firstChild; };
 const label = (b, name, text) => { b.textContent = ''; b.append(icon(name), text); };
@@ -1243,7 +1243,7 @@ function pickProfile() { // 여기서부터는 다시 골라야(비밀번호 포
   $('whos').textContent = '';
   profiles.forEach(p => { const b = el('button'); b.append(face(p, true), p.name); if (p.pin) b.setAttribute('aria-label', p.name + ', 잠김'); b.onclick = async () => { if (await askPin(p)) enter(p); }; $('whos').append(b); });
   const extra = (name, text, id, fn) => { const b = el('button'), f = el('span', 'face plus'); f.append(icon(name)); b.id = id; b.append(f, text); b.onclick = async () => { if (await askPin(profiles[0])) fn(); }; $('whos').append(b); };
-  extra('plus', '추가', 'whoAdd', () => editProfile(null)); extra('pen', '변경', 'whoEdit', manageProfiles);
+  extra('plus', '추가', 'whoAdd', () => editProfile(null));
   const locked = profiles.some(p => p.pin);
   $('whoTitle').textContent = locked ? '프로필 잠금 기능이 켜져 있습니다' : '누가 볼까요?';
   $('sLock').style.display = locked ? '' : 'none'; $('sPlay').style.display = locked ? 'none' : '';
