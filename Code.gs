@@ -34,15 +34,19 @@ function addVideos(link, title, category, series, allow) {
   category = clean_(category, 40);
   const all = listVideos();
   const existing = {};
-  all.forEach(function (v) { existing[v.link + '|' + v.key] = true; });
-  const fresh = readShare_(link).filter(function (f) { return !existing[link + '|' + f.key]; });
-  if (!fresh.length) throw new Error('이미 등록된 영상입니다.');
+  all.forEach(function (v) { existing[v.link + '|' + v.key] = v; if (v.key) existing[v.key] = v; });
+  const found = readShare_(link);
+  const fresh = found.filter(function (f) { return !existing[link + '|' + f.key] && !(f.key && existing[f.key]); });
   if (!series && fresh.length > 1) { series = title; title = ''; }
+  const again = series ? found.filter(function (f) { return fresh.indexOf(f) < 0; }).map(function (f) {
+    return existing[link + '|' + f.key] || existing[f.key];
+  }).filter(function (v) { return !placeIn_(v, series); }) : [];
+  if (!fresh.length && !again.length) throw new Error('이미 등록된 영상입니다.');
   if (!series && !title) throw new Error('제목이나 시리즈 이름을 넣어 주세요.');
 
-  const eps = all.filter(function (v) { return series && v.series === series; });
-  if (eps.length) category = eps[0].category;
-  const last = eps.reduce(function (m, v) { return Math.max(m, v.order); }, -1);
+  if (again.length) addToSeries(again.map(function (v) { return v.id; }), series, category);
+  if (!fresh.length) return again.length;
+  const end = seriesEnd_(listVideos(), series);
   const added = Date.now();
   const props = {};
   fresh.forEach(function (f, i) {
@@ -50,58 +54,143 @@ function addVideos(link, title, category, series, allow) {
     props['v_' + id] = JSON.stringify({
       id: id, link: link, key: f.key, src: f.src, ms: f.ms,
       title: title && fresh.length > 1 ? title + ' ' + (i + 1) : title,
-      series: series, category: category || '내 영상', added: added, order: last + 1 + i,
+      series: series, category: end.category || category || '내 영상', added: added, order: end.next + i,
       allow: allow || []
     });
   });
   PropertiesService.getScriptProperties().setProperties(props);
-  return fresh.length;
+  return fresh.length + again.length;
 }
 
+/*
+ * 한 영상은 여러 시리즈에 들어갈 수 있다. 첫 자리는 v.series/order/category 에,
+ * 나머지는 v.also = [{ s: 시리즈, o: 순서, c: 분류, a: 넣은 때 }] 에 둔다. s 가 '' 이면 단독 영상.
+ */
+function places_(v) {
+  return [{ s: v.series || '', o: v.order, c: v.category }].concat(v.also || []);
+}
+
+function put_(v, places) {
+  v.series = places[0].s;
+  v.order = places[0].o;
+  v.category = places[0].c;
+  if (places.length > 1) v.also = places.slice(1); else delete v.also;
+  return v;
+}
+
+function placeIn_(v, series) {
+  return places_(v).filter(function (p) { return p.s === series; })[0];
+}
+
+/** 시리즈의 다음 순서와 분류 */
+function seriesEnd_(all, series) {
+  const end = { next: 0, category: '' };
+  if (series) all.forEach(function (v) {
+    const p = placeIn_(v, series);
+    if (p) { end.next = Math.max(end.next, p.o + 1); end.category = p.c; }
+  });
+  return end;
+}
+
+function find_(all, id) {
+  const v = all.filter(function (x) { return x.id === id; })[0];
+  if (!v) throw new Error('삭제된 영상입니다.');
+  return v;
+}
+
+/** 있는 영상들을 시리즈 끝에 넣는다. 원래 있던 곳에도 그대로 남는다. */
+function addToSeries(ids, series, category) {
+  series = clean_(series, 60);
+  if (!series) throw new Error('시리즈 이름을 넣어 주세요.');
+  const all = listVideos();
+  const end = seriesEnd_(all, series);
+  const now = Date.now();
+  save_(ids.map(function (id) { return find_(all, id); })
+    .filter(function (v) { return !placeIn_(v, series); })
+    .map(function (v, i) {
+      return put_(v, places_(v).concat({ s: series, o: end.next + i, c: end.category || clean_(category, 40) || v.category, a: now }));
+    }));
+}
+
+/** 영상 하나가 들어갈 시리즈를 통째로 정한다. names 의 '' 는 단독 영상. title 은 단독으로 둘 때 쓸 제목. */
+function setPlaces(id, names, title) {
+  names = names.map(function (n) { return clean_(n, 60); }).filter(function (n, i, a) { return a.indexOf(n) === i; });
+  if (!names.length) throw new Error('한 곳 이상 골라 주세요.');
+  const all = listVideos();
+  const v = find_(all, id);
+  const old = places_(v);
+  const keep = old.filter(function (p) { return names.indexOf(p.s) >= 0; });
+  const now = Date.now();
+  const more = names.filter(function (n) { return !placeIn_(v, n); }).map(function (n) {
+    const end = seriesEnd_(all, n);
+    return { s: n, o: end.next, c: end.category || old[0].c, a: now };
+  });
+  if (names.indexOf('') >= 0 && !v.title) v.title = clean_(title, 100) || '제목 없는 영상';
+  save_([put_(v, keep.concat(more))]);
+}
+
+/** 이 시리즈에서만 뺀다. 다른 곳에 없으면 단독 영상으로 남긴다. */
+function removeFromSeries(id, series, title) {
+  const v = find_(listVideos(), id);
+  const names = places_(v).map(function (p) { return p.s; }).filter(function (n) { return n !== series; });
+  setPlaces(id, names.length ? names : [''], title);
+}
+
+/** 앱에서 완전히 지운다 (모든 시리즈에서). */
 function deleteVideo(id) {
   PropertiesService.getScriptProperties().deleteProperty('v_' + id);
 }
 
-/** 제목·시리즈·분류 바꾸기. 다른 시리즈로 옮기면 그 시리즈의 마지막 화가 된다. */
-function editVideo(id, title, category, series, allow) {
+/** 제목·분류·공개 범위 바꾸기. from 자리의 시리즈가 바뀌면 그 자리만 옮긴다. */
+function editVideo(id, title, category, series, allow, from) {
   const all = listVideos();
-  const v = all.filter(function (x) { return x.id === id; })[0];
-  if (!v) throw new Error('삭제된 영상입니다.');
+  const v = find_(all, id);
   title = clean_(title, 100);
   series = clean_(series, 60);
+  category = clean_(category, 40) || '내 영상';
+  if (from === undefined) from = v.series || '';
   if (!series && !title) throw new Error('제목이나 시리즈 이름을 넣어 주세요.');
-  v.category = clean_(category, 40) || '내 영상';
-  if (series && series !== v.series) {
-    const eps = all.filter(function (x) { return x.series === series; });
-    v.order = eps.reduce(function (m, x) { return Math.max(m, x.order); }, -1) + 1;
-    if (eps.length) v.category = eps[0].category;
-  }
+  let places = places_(v);
+  const p = places.filter(function (x) { return x.s === from; })[0] || places[0]; // places 안의 것을 직접 고친다
+  if (series !== p.s) {
+    if (placeIn_(v, series)) places = places.filter(function (x) { return x !== p; });
+    else {
+      const end = seriesEnd_(all, series);
+      p.s = series;
+      p.o = end.next;
+      p.c = end.category || category;
+    }
+  } else p.c = category;
+  if (!title && places.some(function (x) { return !x.s; })) throw new Error('단독으로도 보이는 영상이라 제목이 필요합니다.');
   v.title = title;
   v.allow = allow || [];
-  v.series = series;
-  save_([v]);
+  save_([put_(v, places)]);
 }
 
-/** 시리즈 이름·분류 바꾸기 */
+/** 시리즈 이름·분류·공개 범위 바꾸기 */
 function editSeries(oldName, name, category, allow) {
   name = clean_(name, 60);
+  category = clean_(category, 40) || '내 영상';
   if (!name) throw new Error('시리즈 이름을 넣어 주세요.');
   const all = listVideos();
-  if (name !== oldName && all.some(function (v) { return v.series === name; })) {
+  if (name !== oldName && all.some(function (v) { return placeIn_(v, name); })) {
     throw new Error('같은 이름의 시리즈가 이미 있습니다.');
   }
-  save_(all.filter(function (v) { return v.series === oldName; }).map(function (v) {
-    v.series = name;
-    v.category = clean_(category, 40) || '내 영상';
+  save_(all.filter(function (v) { return placeIn_(v, oldName); }).map(function (v) {
+    const places = places_(v);
+    places.forEach(function (p) { if (p.s === oldName) { p.s = name; p.c = category; } });
     if (allow) v.allow = allow;
-    return v;
+    return put_(v, places);
   }));
 }
 
-/** 회차 순서를 ids 순서대로 다시 매긴다. */
-function orderEpisodes(ids) {
-  save_(listVideos().filter(function (v) { return ids.indexOf(v.id) >= 0; })
-    .map(function (v) { v.order = ids.indexOf(v.id); return v; }));
+/** 한 시리즈의 회차 순서를 ids 순서대로 다시 매긴다. */
+function orderEpisodes(series, ids) {
+  save_(listVideos().filter(function (v) { return ids.indexOf(v.id) >= 0 && placeIn_(v, series); }).map(function (v) {
+    const places = places_(v);
+    places.forEach(function (p) { if (p.s === series) p.o = ids.indexOf(v.id); });
+    return put_(v, places);
+  }));
 }
 
 function save_(list) {
