@@ -171,7 +171,7 @@ input,textarea{display:block;width:100%;margin-top:6px;background:#333;border:1p
 </style>
 <title>포토플릭스</title><meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
-window.PF_VERSION = 25;
+window.PF_VERSION = 26;
 const store_ = (() => {
   let d = JSON.parse(localStorage.getItem('pf_videos') || 'null');
   const save = () => localStorage.setItem('pf_videos', JSON.stringify(d));
@@ -243,13 +243,12 @@ function addVideos(link, title, category, series, allow, names) {
   const saved = recent_[link] && Date.now() - recent_[link].at < 6e5 ? recent_[link].found : readShare_(link);
   const found = names ? saved.filter(function (f) { return f.key in names; }) : saved;
   const fresh = found.filter(function (f) { return !existing[link + '|' + f.key] && !(f.key && existing[f.key]); });
-  if (!series && fresh.length > 1) { series = title; title = ''; }
   const again = series ? found.filter(function (f) { return fresh.indexOf(f) < 0; }).map(function (f) {
     return existing[link + '|' + f.key] || existing[f.key];
   }).filter(function (v) { return !placeIn_(v, series); }) : [];
   if (!fresh.length && !again.length) throw new Error('이미 등록된 영상입니다.');
   if (!series && !title && fresh.length === 1 && names) title = clean_(names[fresh[0].key], 100);
-  if (!series && !title) throw new Error('제목이나 시리즈 이름을 넣어 주세요.');
+  if (!series && !title && fresh.length === 1) throw new Error('제목이나 시리즈 이름을 넣어 주세요.');
 
   if (again.length) addToSeries(again.map(function (v) { return v.id; }), series, category);
   if (!fresh.length) return again.length;
@@ -260,7 +259,8 @@ function addVideos(link, title, category, series, allow, names) {
     const id = Utilities.getUuid();
     props['v_' + id] = JSON.stringify({
       id: id, link: link, key: f.key, src: f.src, ms: f.ms,
-      title: title && fresh.length > 1 ? title + ' ' + (i + 1) : title || clean_(names && names[f.key], 100),
+      // 시리즈 이름이 없으면 영상마다 따로 등록하므로 제목이 꼭 있어야 한다
+      title: fresh.length === 1 && title || clean_(names && names[f.key], 100) || (title || !series ? (title || '영상') + ' ' + (i + 1) : ''),
       series: series, category: end.category || category || '내 영상', added: added, order: end.next + i,
       allow: allow || []
     });
@@ -529,7 +529,7 @@ window.google = { script: { run: { withSuccessHandler: ok => ({ withFailureHandl
   <h2 id="dlgTitle"></h2>
   <label id="fLink">구글포토 공유링크 (여러 개면 줄을 바꿔 넣으세요)<textarea name="link" rows="2" placeholder="https://photos.app.goo.gl/..."></textarea></label>
   <div id="found" hidden><p class="lab" id="foundNote" role="status"></p><div class="listbox" id="foundList"></div></div>
-  <label>시리즈 이름 (단독 영상이면 비워 두세요)<input name="series" maxlength="60" list="names" placeholder="예: 제주도 여행"><datalist id="names"></datalist></label>
+  <label>시리즈 이름 (비워 두면 영상마다 따로 등록돼요)<input name="series" maxlength="60" list="names" placeholder="예: 제주도 여행"><datalist id="names"></datalist></label>
   <label id="fTitle">제목 (시리즈면 비워도 돼요)<input name="title" maxlength="100"></label>
   <fieldset id="fLists"><legend>재생목록 (여러 개 고를 수 있어요)</legend><div class="ticks" id="inLists"></div><input name="category" maxlength="20" placeholder="새 목록 이름 (예: 영화)" aria-label="새 목록 이름" autocomplete="off"></fieldset>
   <label id="fPlot">간단한 줄거리 (비워도 돼요)<textarea name="plot" rows="3" maxlength="300"></textarea></label>
@@ -1659,6 +1659,7 @@ function drawFound() {
   });
   const dup = all.filter(f => f.dup).length;
   $('foundNote').textContent = [all.length ? '영상 ' + all.length + '개를 찾았어요.' : '', dup ? '겹치는 ' + dup + '개는 체크를 빼 두었어요. 그래도 넣으려면 체크하세요.' : '', ...bad].filter(Boolean).join(' ');
+  $('fTitle').hidden = all.length > 1; // 여럿이면 제목은 위 목록에서 고친다
   const t = $('form').title; // 영상이 하나면 파일 이름을 제목 칸에 넣어 준다
   if (t.value === autoTitle) t.value = autoTitle = all.length === 1 ? all[0].name : '';
 }
@@ -1989,15 +1990,14 @@ $('form').onsubmit = async e => {
       if (series && rows.length && rows.every(x => x.same && !x.on)) rows.forEach(x => { x.on = true; }); // 있는 영상을 다른 시리즈에도 넣으려는 것
       const on = rows.filter(x => x.on);
       if (rows.length && !on.length) throw new Error('추가할 영상에 체크해 주세요. 이미 있는 영상은 체크가 빠져 있어요.');
-      const many = on.length > 1; title = f.title.value.trim();
-      if (!title && !series && (many || !on.length || !on[0].name)) throw new Error(many ? '영상이 여러 개예요. 시리즈 이름을 넣어 주세요.' : '제목이나 시리즈 이름을 넣어 주세요.');
+      title = f.title.value.trim();
+      if (rows.length > 1) { on.forEach((x, i) => { x.put = x.name.trim() || (title ? title + ' ' + (i + 1) : series ? '' : '영상 ' + (i + 1)); }); title = ''; } // 여럿이면 목록에 적힌 제목으로
+      if (!title && !series && on.length === 1 && !(on[0].put || on[0].name)) throw new Error('제목이나 시리즈 이름을 넣어 주세요.');
       for (const link of links) {
-        const got = peeks.get(link), names = got && !got.error ? Object.fromEntries(got.filter(x => x.on).map(x => [x.key, x.name])) : undefined;
+        const got = peeks.get(link), names = got && !got.error ? Object.fromEntries(got.filter(x => x.on).map(x => [x.key, x.put || x.name])) : undefined;
         if (names && !Object.keys(names).length) continue;
         $('save').textContent = '넣는 중… ' + (links.length > 1 ? (done + 1) + '/' + links.length : '');
-        // 링크 여러 개 + 시리즈 이름 없음 → 제목을 시리즈 이름으로
-        if (links.length > 1 && many) await call('addVideos', link, series && title ? title + ' ' + (done + 1) : '', cat, series || title, allow, names);
-        else await call('addVideos', link, title, cat, series, allow, names);
+        await call('addVideos', link, title, cat, series, allow, names);
         done++;
       }
     } else if (mode === 'edit') {
@@ -2015,7 +2015,7 @@ $('form').onsubmit = async e => {
     $('dlg').close(); await load();
     if (useLists) { // 새로 생긴 것(또는 고친 것)을 고른 재생목록에 넣는다
       const names = [...ticked($('inLists')), addList(f.category.value)], keys = mode === 'add' ? new Set(videos.map(keyOf).filter(k => !had.has(k))) : new Set();
-      const to = 's:' + (series || (mode === 'add' ? title : ''));
+      const to = 's:' + series;
       if (videos.some(v => keyOf(v) === to)) keys.add(to);
       if (mode === 'edit' && !series) keys.add('v:' + target.id);
       keys.forEach(k => setLists(k, mode === 'series' || mode === 'edit' && !series ? names : [...(inList[k] || []), ...names]));
@@ -2057,4 +2057,4 @@ function fromShare(text) { addShared(text); }
 </script>
 </body>
 </html>
-<!--photoflix:25-->
+<!--photoflix:26-->

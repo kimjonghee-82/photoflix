@@ -18,13 +18,13 @@ public class ATest{
  static String shown(MainActivity a){android.view.ViewGroup r=(android.view.ViewGroup)((android.view.ViewGroup)a.findViewById(android.R.id.content)).getChildAt(0);return Shadows.shadowOf((android.webkit.WebView)r.getChildAt(0)).getLastLoadDataWithBaseURL().data;}
  static MainActivity start(){return Robolectric.buildActivity(MainActivity.class).setup().get();}
  @Test public void update()throws Exception{
-  MainActivity a=start();assertEquals(25,MainActivity.version(shown(a)));assertEquals("[]",a.new Bridge().seed().trim());
+  MainActivity a=start();assertEquals(26,MainActivity.version(shown(a)));assertEquals("[]",a.new Bridge().seed().trim());
   assertFalse(a.save("<html>404"));assertFalse(a.save("<!DOCTYPE html>old<!--photoflix:3-->"));assertFalse(a.save("<!DOCTYPE html>cut off"));
-  assertTrue(a.save("<!DOCTYPE html>new<!--photoflix:26-->\n"));
+  assertTrue(a.save("<!DOCTYPE html>new<!--photoflix:27-->\n"));
   a.new Bridge().apply();Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();assertTrue(shown(a).contains("new"));a.new Bridge().ok();
   assertTrue(shown(start()).contains("new"));
-  a=start();assertTrue(a.save("<!DOCTYPE html>broken<!--photoflix:27-->"));
-  assertTrue(shown(start()).contains("broken"));/* ok() 없음 */ a=start();assertEquals(25,MainActivity.version(shown(a)));assertFalse(a.save("<!DOCTYPE html>broken<!--photoflix:27-->"));assertTrue(a.save("<!DOCTYPE html>fixed<!--photoflix:28-->"));
+  a=start();assertTrue(a.save("<!DOCTYPE html>broken<!--photoflix:28-->"));
+  assertTrue(shown(start()).contains("broken"));/* ok() 없음 */ a=start();assertEquals(26,MainActivity.version(shown(a)));assertFalse(a.save("<!DOCTYPE html>broken<!--photoflix:28-->"));assertTrue(a.save("<!DOCTYPE html>fixed<!--photoflix:29-->"));
  }
  @Test public void relay()throws Exception{
   String page=start().new Bridge().fetch("https://photos.app.goo.gl/SHARE_LINK");java.util.regex.Matcher m=java.util.regex.Pattern.compile("https://lh3\\.googleusercontent\\.com/pw/[\\w-]+").matcher(page);assertTrue(m.find());
