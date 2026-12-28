@@ -157,7 +157,7 @@ input,textarea{display:block;width:100%;margin-top:6px;background:#333;border:1p
 </style>
 <title>포토플릭스</title><meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
-window.PF_VERSION = 18;
+window.PF_VERSION = 19;
 const store_ = (() => {
   let d = JSON.parse(localStorage.getItem('pf_videos') || 'null');
   const save = () => localStorage.setItem('pf_videos', JSON.stringify(d));
@@ -478,7 +478,7 @@ window.google = { script: { run: { withSuccessHandler: ok => ({ withFailureHandl
   <div id="mid"><button id="rew" aria-label="10초 뒤로">⟲<br>10초</button><button id="pp" aria-label="재생/일시정지">▶</button><button id="fwd" aria-label="10초 앞으로">⟳<br>10초</button></div>
   <div id="low"><p id="pPlot" hidden></p><input type="range" id="seek" min="0" max="1000" value="0" aria-label="재생 위치">
     <div id="ctl"><span id="clock">0:00 / 0:00</span><button class="btn" id="fs">전체 화면</button></div></div>
-  <div id="sub" hidden><div id="shotBox"><p class="lab">썸네일</p><div class="tools"><button class="btn" id="shotOne">지금 장면을 썸네일로</button><button class="btn" id="shotAll">시리즈 표지로</button></div><p id="shotInfo" role="status"></p></div><p class="lab">화질</p><div class="seg q"></div><p class="lab">재생 속도</p><div class="seg" id="rates"></div><h2>자막</h2><p id="subInfo" role="status"></p>
+  <div id="sub" hidden><p id="qNow" role="status"></p><div id="shotBox"><p class="lab">썸네일</p><div class="tools"><button class="btn" id="shotOne">지금 장면을 썸네일로</button><button class="btn" id="shotAll">시리즈 표지로</button></div><p id="shotInfo" role="status"></p></div><p class="lab">화질</p><div class="seg q"></div><p class="lab">재생 속도</p><div class="seg" id="rates"></div><h2>자막</h2><p id="subInfo" role="status"></p>
     <div class="tools"><button class="btn red" id="subPick">자막 파일 불러오기</button><button class="btn" id="subOn"></button></div>
     <div class="tools"><input type="text" id="subText" maxlength="200" aria-label="자막 내용" placeholder="지금 장면에 넣을 자막"><button class="btn" id="subAdd">넣기</button></div>
     <div class="tools"><button class="btn" id="subEarly">0.5초 빠르게</button><button class="btn" id="subLate">0.5초 느리게</button><button class="btn" id="subCut">지금 자막 지우기</button><button class="btn" id="subDel">전체 삭제</button></div>
@@ -1057,7 +1057,9 @@ function open(v) {
   if (tv && same(cur, v) && tv.mid) { $('player').hidden = false; document.body.style.overflow = 'hidden'; castUi(); wake(); return; }
   if (grabbing && grabbing.now) setTimeout(grabbing.now); // 재생이 먼저
   cur = v; step = 0; refreshed = false; retries = 0; fixed = spare = ''; report = [];
-  tries = good[v.id] ? [good[v.id], ...FORMATS.filter(f => f !== good[v.id])] : FORMATS;
+  // 스트리밍만 화질을 고를 수 있고 1080p 도 가장 선명하다. 그래서 전에 다른 형식으로 봤더라도 늘 먼저 시도한다
+  const first = proxy ? [HLS] : [], known = good[v.id];
+  tries = [...new Set([...first, ...(known ? [known] : []), ...FORMATS])];
   resumeAt = pos[v.id] ? pos[v.id].t : 0;
   $('pPlot').textContent = v.plot || ''; $('pPlot').hidden = true; $('tip').hidden = true;
   $('now').textContent = fullName(v); $('next').hidden = !nextOf(v);
@@ -1204,6 +1206,13 @@ function drawQuality() {
   }));
   $('qNote').textContent = { auto: '인터넷이 빠르면 처음부터 1080p, 느리면 낮은 화질로 시작해 점점 올려요.', high: '항상 1080p. 인터넷이 느리면 멈출 수 있어요.', save: '480p까지만 받아요.' }[quality];
 }
+function drawNow() { // 지금 실제로 나오는 화질
+  const p = Math.min(vid.videoWidth, vid.videoHeight), t = $('qNow');
+  if (tv || !p) { t.textContent = ''; return; }
+  const top = hls && hls.levels.length ? Math.max(...hls.levels.map(l => Math.min(l.width, l.height))) : 0;
+  t.textContent = '지금 화질 ' + p + 'p' + (top ? ' · 이 영상의 최고 화질 ' + top + 'p' : ' · 구글이 이 형식만 주고 있어 화질을 고를 수 없어요');
+}
+$('video').addEventListener('resize', drawNow);
 function applyQuality(first) { // 재생 중이면 다음 조각부터 바뀐다
   if (!hls || !hls.levels.length) return;
   const sizes = hls.levels.map(l => Math.min(l.width, l.height));
@@ -1264,7 +1273,7 @@ function decode(buf) {
   if (b[0] === 254 && b[1] === 255) return new TextDecoder('utf-16be').decode(buf);
   try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (e) { return new TextDecoder('euc-kr').decode(buf); }
 }
-$('cc').onclick = () => { $('tv').hidden = true; $('sub').hidden = false; $('shotBox').hidden = !owner() || !!tv; $('shotAll').hidden = !cur.series; $('shotInfo').textContent = ''; drawQuality(); drawRate(); subState(); };
+$('cc').onclick = () => { $('tv').hidden = true; $('sub').hidden = false; drawNow(); $('shotBox').hidden = !owner() || !!tv; $('shotAll').hidden = !cur.series; $('shotInfo').textContent = ''; drawQuality(); drawRate(); subState(); };
 $('subShut').onclick = () => { $('sub').hidden = true; wake(); };
 async function shot(key) {
   try {
@@ -1695,4 +1704,4 @@ function fromShare(text) { addShared(text); }
 </script>
 </body>
 </html>
-<!--photoflix:18-->
+<!--photoflix:19-->
