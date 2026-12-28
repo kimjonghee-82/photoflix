@@ -135,7 +135,10 @@ label.chk{display:flex;align-items:center;gap:10px;margin:0;padding:7px 0;color:
 .ticks{display:flex;flex-wrap:wrap;gap:0 18px}.ticks:empty{display:none}
 .addrow{display:flex;gap:8px;margin-bottom:14px}.addrow input{margin:0;flex:1;min-width:0}.addrow .btn{flex:none}
 .lrow{display:flex;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid #383838}.lrow span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.lrow .btn{padding:9px 11px;font-size:14px}.grip{width:34px;height:42px;padding:9px 5px;margin-left:-5px;background:none;color:#aaa;touch-action:none;flex:none;cursor:grab}.grip .ic{width:24px;height:24px}
-.pinned{position:absolute;right:6px;top:32px;width:24px;height:24px;padding:4px;border-radius:50%;background:rgba(0,0,0,.75);color:#fff}.pinned .ic{width:16px;height:16px;display:block}
+.dots{position:absolute;z-index:2;right:0;top:0;width:42px;height:42px;padding:6px 6px 10px 10px;background:none;touch-action:manipulation}.dots .ic{width:26px;height:26px;padding:4px;display:block;border-radius:50%;background:rgba(0,0,0,.62);fill:#fff;stroke:none}
+.card.own .time{right:auto;left:6px}.card.own.set .time{left:0;top:23px;border-radius:0 0 5px 0}
+#eps li{position:relative}#eps li.own .ep{padding-right:34px}#eps .dots{top:50%;margin-top:-22px;right:-8px;height:44px;padding:9px 8px}#eps .dots .ic{background:none}
+.card.drag{z-index:3;transition:none;opacity:.94}.card.drag .thumb{box-shadow:0 0 0 3px #fff,0 12px 30px #000}.row,.grid{overflow-anchor:none}
 .more{display:flex;width:100%;align-items:baseline;gap:8px;background:none;text-align:left;font:inherit;color:inherit;padding:0}.more small{font-size:13px;font-weight:700;color:var(--dim)}
 .tools2{display:flex;gap:8px;padding:4px var(--pad) 6px;overflow-x:auto}.tools2 button{flex:none;padding:8px 13px;border-radius:99px;background:#2b2b2b;color:#ddd;font-size:13px;font-weight:700}.tools2 button[aria-pressed=true]{background:#fff;color:#000}
 .fillTile{flex:0 0 clamp(116px,28.5vw,180px);aspect-ratio:5/7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:8px;border-radius:7px;background:rgba(255,255,255,.05);border:1px dashed #666;color:#bbb;font-size:14px;font-weight:700}
@@ -168,7 +171,7 @@ input,textarea{display:block;width:100%;margin-top:6px;background:#333;border:1p
 </style>
 <title>포토플릭스</title><meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
-window.PF_VERSION = 24;
+window.PF_VERSION = 25;
 const store_ = (() => {
   let d = JSON.parse(localStorage.getItem('pf_videos') || 'null');
   const save = () => localStorage.setItem('pf_videos', JSON.stringify(d));
@@ -495,7 +498,7 @@ window.google = { script: { run: { withSuccessHandler: ok => ({ withFailureHandl
   <button class="head" id="dAdd" aria-label="영상 추가, 시리즈 설정"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></button>
   <div id="cover"><h1 id="dTitle"></h1></div>
   <div id="info"><p class="sub" id="dSub"></p><p class="plot" id="dPlot"></p><button class="btn white" id="go"></button>
-    <h2>회차</h2><p id="hint">길게 누르면 메뉴가 나오고, 누른 채 끌면 순서가 바뀝니다.</p><ol id="eps"></ol></div>
+    <h2>회차</h2><p id="hint">길게 누른 채 끌면 순서가 바뀌고, 메뉴는 ⋮ 에 있습니다.</p><ol id="eps"></ol></div>
 </section>
 
 <div id="player" hidden>
@@ -591,7 +594,7 @@ const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); retu
    비밀번호는 이 앱 안에서 가려 주는 용도이며 영상 자체를 암호화하지는 않는다. */
 const COLORS = [['#c80812', '#ff4a50'], ['#0a63d8', '#4aa3ff'], ['#0c7a48', '#3fca84'], ['#d99a00', '#f6cf4d'], ['#6b2fa0', '#b06be0'], ['#0b6f7c', '#3cc3cf'], ['#b8326a', '#f77fae']];
 const ICON = {
-  pin: '<path d="M9 4h6l-1 6 3 3v2H7v-2l3-3zM12 15v6"/>',
+  dots: '<circle cx="12" cy="5" r="2.3"/><circle cx="12" cy="12" r="2.3"/><circle cx="12" cy="19" r="2.3"/>',
   grip: '<path d="M4 8h16M4 12h16M4 16h16"/>',
   play: '<path d="M7 4.500v15l12.500-7.500z" fill="currentColor"/>', plus: '<path d="M12 4v16M4 12h16"/>', check: '<path d="M4.500 12.500l5 5 10-11"/>',
   lock: '<rect x="5" y="10" width="14" height="10.500" rx="1.500"/><path d="M8 10V7.500a4 4 0 0 1 8 0V10M12 14v2.500"/>'
@@ -687,7 +690,7 @@ function renameLast(from, to) { // 시리즈 이름이 바뀌면 모든 프로�
   if (from === to) return;
   if (inList['s:' + from]) { setLists('s:' + to, [...(inList['s:' + to] || []), ...inList['s:' + from]]); delete inList['s:' + from]; saveLists(); }
   if (read('pf_pin', '') === 's:' + from) write('pf_pin', 's:' + to);
-  if (front.includes('s:' + from)) { front = [...new Set(front.map(k => k === 's:' + from ? 's:' + to : k))]; write('pf_front', front); }
+  Object.keys(ranks).forEach(k => { ranks[k] = [...new Set(ranks[k].map(x => x === 's:' + from ? 's:' + to : x))]; }); saveRanks();
   profiles.forEach(p => {
     const k = 'pf_last' + (p.id === 'me' ? '' : '_' + p.id), l = read(k, {});
     if (l[from]) { l[to] = l[from]; delete l[from]; write(k, l); }
@@ -710,27 +713,32 @@ function thumb(v, tall, cover) {
   if (w) { const bar = el('span', 'bar'); bar.style.width = w + '%'; t.append(bar); }
   return t;
 }
-function card(v, single) {
+function dots(name, fn) { const b = el('button', 'dots'); b.append(icon('dots')); b.setAttribute('aria-label', name + ' 메뉴'); b.onclick = fn; return b; }
+const tellDots = () => hint('순서를 바꾸려면 누른 채로 끄세요. 메뉴는 점 3개(⋮)에 있어요.', 3500);
+function card(v, single, move) { // move(카드): 끌어서 옮길 수 있는 줄이면 끌기 처리
   const eps = v.series && !single ? episodes(v.series) : null;
   const c = el('div', eps ? 'card set' : 'card'), b = el('button', 'play'), t = thumb(eps ? eps[0] : v, true, !!eps);
   if (eps) {
     t.querySelectorAll('.time,.bar').forEach(e => e.remove());
     t.append(el('span', 'tag', '시리즈'), el('span', 'time', eps.length + '화'));
   }
-  if (owner() && (eps || !v.series) && front.includes(keyOf(v))) { const p = el('span', 'pinned'); p.append(icon('pin')); p.title = '맨 앞에 고정됨'; t.append(p); }
   b.append(t, el('span', 'name', eps ? v.series : fullName(v)));
   b.onclick = () => eps ? showSeries(v.series) : open(v);
   c.append(b);
-  if (owner()) hold(c, () => eps ? seriesMenu(v.series) : videoMenu(v));
+  if (owner()) {
+    c.classList.add('own'); c.dataset.id = keyOf(v);
+    c.append(dots(eps ? v.series : fullName(v), () => eps ? seriesMenu(v.series) : videoMenu(v)));
+    if (move) hold(b, tellDots, move(c), false, c);
+  }
   return c;
 }
-/* 길게 누르기: 그대로 떼면 menu(), 누른 채 끌면 drag(움직임). drag 가 없으면 메뉴만 */
-function hold(box, menu, drag, now, mark = box) { // now: 누르자마자 끌기, mark: 들려 보일 것
+/* 길게 누르기: 누른 채 끌면 drag(움직임), 움직이지 않고 떼면 still() */
+function hold(box, still, drag, now, mark = box) { // now: 누르자마자 끌기, mark: 들려 보일 것
   let timer = 0, on = false, moved = false, x = 0, y = 0, ate = false;
   const move = e => {
     if (!on) { if (Math.hypot(e.clientX - x, e.clientY - y) > 10) end(); return; }
-    if (!moved && Math.abs(e.clientY - y) < 8) return;
-    if (drag) { if (!moved) drag.start(y); moved = true; drag.move(e.clientY); }
+    if (!moved && Math.hypot(e.clientX - x, e.clientY - y) < 8) return;
+    if (!moved) drag.start(y, x); moved = true; drag.move(e.clientY, e.clientX);
   };
   const block = e => { if (on && e.cancelable) e.preventDefault(); }; // 끄는 동안 화면이 밀리지 않게
   const end = e => {
@@ -740,19 +748,43 @@ function hold(box, menu, drag, now, mark = box) { // now: 누르자마자 끌기
     on = false; mark.classList.remove('drag');
     const up = e && e.type === 'pointerup';
     ate = up; setTimeout(() => { ate = false; }, 400); // 손을 뗄 때 재생되지 않게
-    if (moved) drag.end(up); else if (up) setTimeout(menu, 60);
+    if (moved) drag.end(up); else if (up) setTimeout(still, 60);
   };
   box.addEventListener('pointerdown', e => {
     if (e.button || !e.isPrimary) return;
     x = e.clientX; y = e.clientY; moved = false;
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
     clearTimeout(timer);
-    timer = setTimeout(() => { on = true; if (drag) mark.classList.add('drag'); try { navigator.vibrate(25); } catch (x) {} }, now ? 0 : 420);
+    timer = setTimeout(() => { on = true; mark.classList.add('drag'); try { navigator.vibrate(25); } catch (x) {} }, now ? 0 : 420);
   });
   box.addEventListener('touchmove', block, { passive: false });
   box.addEventListener('contextmenu', e => e.preventDefault());
   box.addEventListener('dragstart', e => e.preventDefault());
   box.addEventListener('click', e => { if (ate) { ate = false; e.stopPropagation(); e.preventDefault(); } }, true);
+}
+function mover(c, list, across, save) { // 카드 끌기. across: 옆으로 미는 줄, 아니면 바둑판. save(열쇠 배열, 옮긴 열쇠)
+  let gx = 0, gy = 0, x = 0, y = 0, frame = 0, was = '';
+  const all = () => [...list.children].filter(e => e.dataset.id), ids = () => all().map(e => e.dataset.id);
+  const place = () => {
+    c.style.transform = 'none';
+    const mid = e => { const b = e.getBoundingClientRect(); return Math.hypot(b.left + b.width / 2 - x, across ? 0 : b.top + b.height / 2 - y); };
+    const a = all(), i = a.indexOf(c), far = a.map(mid), j = far.indexOf(Math.min(...far));
+    // 끌고 있는 것은 두고 이웃을 옮긴다 (손가락이 닿은 요소를 옮기면 터치가 끊긴다)
+    if (j > i) for (let k = i + 1; k <= j; k++) list.insertBefore(a[k], c);
+    if (j < i) for (let k = i - 1; k >= j; k--) list.insertBefore(a[k], c.nextSibling);
+    const b = c.getBoundingClientRect();
+    c.style.transform = 'translate(' + (x - gx - b.left) + 'px,' + (across ? 0 : y - gy - b.top) + 'px) scale(1.04)';
+  };
+  const tick = () => { // 화면 끝에 가져가면 저절로 넘어간다
+    if (across) { const d = x < 46 ? -8 : x > innerWidth - 46 ? 8 : 0; if (d) { list.scrollLeft += d; place(); } }
+    else { const d = y < 100 ? -10 : y > innerHeight - 120 ? 10 : 0; if (d) { scrollBy(0, d); place(); } }
+    frame = requestAnimationFrame(tick);
+  };
+  return {
+    start(py, px) { const b = c.getBoundingClientRect(); gx = px - b.left; gy = py - b.top; x = px; y = py; was = ids().join('\n'); frame = requestAnimationFrame(tick); },
+    move(py, px) { x = px; y = py; place(); },
+    end(ok) { cancelAnimationFrame(frame); c.style.transform = ''; if (!ok || ids().join('\n') !== was) save(ok ? ids() : null, c.dataset.id); }
+  };
 }
 function sorter(li, list, view, save) { // 끌어서 순서 바꾸기. save(열쇠 배열)
   let grab = 0, at = 0, frame = 0, before = '';
@@ -792,13 +824,13 @@ function seriesMenu(name) {
     ['새 영상 추가', () => { form('add', v); $('fLists').hidden = true; }],
     ['있는 영상 넣기', () => mixVideos(name)],
     ['재생목록에 넣기', () => putInLists(v)],
-    frontItem(v), pinItem(v),
+    firstItem(v), pinItem(v),
     ['썸네일 바꾸기', () => picMenu(name, 's:' + name, upNext(episodes(name)))],
     ['이름·줄거리·공개 범위', () => form('series', v)]]);
 }
 function videoMenu(v) {
   const name = fullName(v), items = [['다른 시리즈에도 넣기', () => putVideo(v)], ['썸네일 바꾸기', () => picMenu(name, v.id, v)], ['제목·줄거리·공개 범위', () => form('edit', v)]];
-  if (!v.series) items.push(['재생목록에 넣기', () => putInLists(v)], frontItem(v), pinItem(v));
+  if (!v.series) items.push(['재생목록에 넣기', () => putInLists(v)], firstItem(v), pinItem(v));
   if (v.series) items.push(['이 시리즈에서 빼기', async () => {
     const left = placesOf(v).length > 1;
     if (!confirm('"' + name + '" 을(를) 이 시리즈에서만 뺄까요?\n' + (left ? '다른 곳에서는 그대로 볼 수 있습니다.' : '영상은 홈에 단독 영상으로 남습니다.'))) return;
@@ -832,12 +864,23 @@ function mainOf(list) {
   list.forEach(v => { const k = keyOf(v); if (!(k in luck)) luck[k] = roll(k); });
   return list.reduce((a, b) => luck[keyOf(b)] < luck[keyOf(a)] ? b : a);
 }
-/* 줄 맨 앞에 고정: 들어 있는 모든 줄에서 앞에 나온다. 나중에 고정한 것이 더 앞 */
-let front = read('pf_front', []);
-const frontFirst = list => { const at = v => { const i = front.indexOf(keyOf(v)); return i < 0 ? front.length : i; }; return list.slice().sort((a, b) => at(a) - at(b)); };
-function frontItem(v) {
-  const k = keyOf(v), on = front.includes(k);
-  return [on ? '줄 맨 앞 고정 풀기' : '줄 맨 앞에 고정', () => { front = front.filter(x => x !== k); if (!on) front.unshift(k); write('pf_front', front); render(); hint(on ? '고정을 풀었어요.' : '✓ 줄 맨 앞에 고정했어요.', 2500); }];
+/* 줄마다 손으로 정한 순서. pf_order: { 'l:목록' | 'rest' | 'series' | 'single': [열쇠] }
+   손댄 데까지만 적어 두고 나머지는 최근 추가한 순서로 뒤에 붙인다. '*' 는 화면 버전 24 의 "앞에 고정" 에서 옮겨 온 것 */
+let ranks = read('pf_order', null);
+if (!ranks) { const f = read('pf_front', []); ranks = f.length ? { '*': f } : {}; }
+const saveRanks = () => write('pf_order', ranks);
+const rankOf = k => ranks[k] || ranks['*'] || [];
+const arranged = (list, k) => { const o = rankOf(k), at = v => { const i = o.indexOf(keyOf(v)); return i < 0 ? o.length : i; }; return list.slice().sort((a, b) => at(a) - at(b)); };
+function putRank(k, all, ids, key) { // all: 옮기기 전 전체, ids: 화면에 보이던 것들의 새 순서, key: 옮긴 것
+  const old = all.map(keyOf), next = [...ids, ...old.filter(x => !ids.includes(x))], known = rankOf(k).filter(x => old.includes(x));
+  ranks[k] = next.slice(0, Math.max(known.length + (known.includes(key) ? 0 : 1), next.indexOf(key) + 1)); saveRanks();
+}
+function firstItem(v) { // 수백 편일 때는 끌기보다 빠르다
+  return ['맨 앞으로 보내기', () => {
+    const k = keyOf(v), l = listsOf(v).map(n => 'l:' + n);
+    [...(l.length ? l : ['rest']), v.series ? 'series' : 'single'].forEach(p => { ranks[p] = [k, ...rankOf(p).filter(x => x !== k)]; });
+    saveRanks(); render(); hint('✓ 줄 맨 앞으로 보냈어요.', 2500);
+  }];
 }
 function pinItem(v) {
   const on = read('pf_pin', '') === keyOf(v);
@@ -881,16 +924,21 @@ function render() {
     $('heroMore').onclick = () => eps ? showSeries(top.series) : open(top);
     if (tab === 'home') setTimeout(() => warm(eps ? upNext(eps) : top), 600);
   }
-  const row = (name, cards) => { const r = el('div', 'row'); r.append(...cards); rows.append(el('h2', '', name), r); };
+  const row = (name, cards, r = el('div', 'row')) => { r.append(...cards); rows.append(el('h2', '', name), r); };
   const part = (name, list, k, extra) => { // 앞의 몇 편만 보이고, 더 있으면 모두 보기
-    const all = frontFirst(list), cards = all.slice(0, FEW).map(v => card(v)).concat(extra || []);
+    const all = arranged(list, k), r = el('div', 'row'), cards = all.slice(0, FEW).map(v => card(v, false, movable(r, true, all, k))).concat(extra || []);
     if (!cards.length) return;
-    if (all.length <= FEW) return row(name, cards);
+    if (all.length <= FEW) return row(name, cards, r);
     const b = el('button', 'fillTile', '모두 보기'), t = el('button', 'more', name); b.append(el('small', '', all.length + '편')); t.append(el('small', '', '모두 보기 ›'));
     b.setAttribute('aria-label', name + ' ' + all.length + '편 모두 보기'); t.setAttribute('aria-label', name + ', 모두 보기'); b.onclick = t.onclick = () => showAll(k);
-    row('', [...cards, b]); rows.querySelector('h2:last-of-type').append(t);
+    row('', [...cards, b], r); rows.querySelector('h2:last-of-type').append(t);
   };
-  const grid = list => { const g = el('div', 'grid'); g.append(...list); rows.append(g); };
+  const movable = (box, across, all, k) => c => mover(c, box, across, (ids, key) => { // 다시 그린 뒤에도 밀어 둔 자리를 지킨다
+    const n = [...rows.children].indexOf(box), left = box.scrollLeft, top = scrollY;
+    if (ids) putRank(k, all, ids, key);
+    render(); if (rows.children[n]) rows.children[n].scrollLeft = left; scrollTo(0, top);
+  });
+  const grid = (list, g = el('div', 'grid')) => { g.append(...list); rows.append(g); };
   const note = text => rows.append(el('p', 'note', text));
   const using = new Set(), going = unique(videos.filter(v => pos[v.id])
     .sort((a, b) => ((pos[b.id].s || '') === (b.series || '')) - ((pos[a.id].s || '') === (a.series || '')))) // 마지막에 보던 시리즈로 이어지게
@@ -902,15 +950,16 @@ function render() {
     if (filter) {
       const all = items.filter(fits), name = filter === 'series' ? '시리즈' : filter === 'single' ? '단독 영상' : filter === 'rest' ? (all.length === items.length ? '내 영상' : '그 밖의 영상') : filter.slice(2);
       let l = fresh ? all.filter(untouched) : all;
-      l = order === 'abc' ? l.slice().sort((a, b) => (a.series || a.title).localeCompare(b.series || b.title, 'ko', { numeric: true })) : frontFirst(l);
+      l = order === 'abc' ? l.slice().sort((a, b) => (a.series || a.title).localeCompare(b.series || b.title, 'ko', { numeric: true })) : arranged(l, filter);
       if (all.length) {
         rows.append(el('h2', '', name + ' ' + l.length + '개'));
         if (all.length > 1) {
           const t = el('div', 'tools2'), b = (text, on, fn) => { const x = el('button', '', text); x.setAttribute('aria-pressed', on); x.onclick = () => { fn(); render(); }; t.append(x); };
-          b('최근 추가순', order !== 'abc', () => write('pf_sort', order = 'new')); b('가나다순', order === 'abc', () => write('pf_sort', order = 'abc')); b('안 본 것만', fresh, () => { fresh = !fresh; });
+          b('내 순서', order !== 'abc', () => write('pf_sort', order = 'new')); b('가나다순', order === 'abc', () => write('pf_sort', order = 'abc')); b('안 본 것만', fresh, () => { fresh = !fresh; });
           rows.append(t);
         }
-        if (l.length) grid(l.map(v => card(v))); else note('안 본 영상이 없어요.');
+        const g = el('div', 'grid');
+        if (l.length) grid(l.map(v => card(v, false, order !== 'abc' && !fresh && movable(g, false, l, filter))), g); else note('안 본 영상이 없어요.');
       }
       else note('"' + name + '" 목록이 비어 있어요.');
       if (filter.startsWith('l:') && owner()) { const b = el('button', 'btn center', '이 목록에 넣을 영상 고르기'); b.onclick = () => fillList(name); rows.append(b); }
@@ -963,10 +1012,10 @@ function renderSeries() {
     if (v.plot) txt.append(el('span', 'plot', v.plot));
     b.append(thumb(v), txt); b.onclick = () => open(v); li.append(b);
     li.dataset.id = v.id;
-    if (owner()) hold(li, () => videoMenu(v), sorter(li, $('eps'), $('detail'), async ids => {
+    if (owner()) { li.className = 'own'; li.append(dots(epName(v), () => videoMenu(v))); hold(b, tellDots, sorter(li, $('eps'), $('detail'), async ids => {
       if (!ids) return renderSeries();
       try { await call('orderEpisodes', v.series, ids); await load(); } catch (e) { alert(errText(e)); renderSeries(); }
-    }));
+    }), false, li); }
     $('eps').append(li);
   });
 }
@@ -1698,12 +1747,12 @@ function manageLists() {
         const to = (prompt('새 이름', n) || '').trim().slice(0, 20);
         if (!to || to === n) return;
         if (lists.includes(to)) return alert('같은 이름의 목록이 있어요.');
-        lists[i] = to; if (filter === 'l:' + n) filter = 'l:' + to;
+        lists[i] = to; if (ranks['l:' + n]) { ranks['l:' + to] = ranks['l:' + n]; delete ranks['l:' + n]; saveRanks(); } if (filter === 'l:' + n) filter = 'l:' + to;
         Object.keys(inList).forEach(k => { inList[k] = inList[k].map(x => x === n ? to : x); });
       }),
       b('삭제', '삭제', () => {
         if (!confirm('"' + n + '" 목록을 지울까요?\n목록만 없어지고 영상은 그대로 있습니다.')) return;
-        lists.splice(i, 1); Object.keys(inList).forEach(k => setLists(k, inList[k].filter(x => x !== n)));
+        lists.splice(i, 1); delete ranks['l:' + n]; saveRanks(); Object.keys(inList).forEach(k => setLists(k, inList[k].filter(x => x !== n)));
       }));
     $('listRows').append(d);
   });
@@ -2008,4 +2057,4 @@ function fromShare(text) { addShared(text); }
 </script>
 </body>
 </html>
-<!--photoflix:24-->
+<!--photoflix:25-->
