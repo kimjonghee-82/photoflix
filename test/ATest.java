@@ -18,22 +18,24 @@ public class ATest{
  static String shown(MainActivity a){android.view.ViewGroup r=(android.view.ViewGroup)((android.view.ViewGroup)a.findViewById(android.R.id.content)).getChildAt(0);return Shadows.shadowOf((android.webkit.WebView)r.getChildAt(0)).getLastLoadDataWithBaseURL().data;}
  static MainActivity start(){return Robolectric.buildActivity(MainActivity.class).setup().get();}
  @Test public void update()throws Exception{
-  MainActivity a=start();assertEquals(21,MainActivity.version(shown(a)));assertEquals("[]",a.new Bridge().seed().trim());
+  MainActivity a=start();assertEquals(22,MainActivity.version(shown(a)));assertEquals("[]",a.new Bridge().seed().trim());
   assertFalse(a.save("<html>404"));assertFalse(a.save("<!DOCTYPE html>old<!--photoflix:3-->"));assertFalse(a.save("<!DOCTYPE html>cut off"));
-  assertTrue(a.save("<!DOCTYPE html>new<!--photoflix:22-->\n"));
+  assertTrue(a.save("<!DOCTYPE html>new<!--photoflix:23-->\n"));
   a.new Bridge().apply();Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();assertTrue(shown(a).contains("new"));a.new Bridge().ok();
   assertTrue(shown(start()).contains("new"));
-  a=start();assertTrue(a.save("<!DOCTYPE html>broken<!--photoflix:23-->"));
-  assertTrue(shown(start()).contains("broken"));/* ok() 없음 */ a=start();assertEquals(21,MainActivity.version(shown(a)));assertFalse(a.save("<!DOCTYPE html>broken<!--photoflix:23-->"));assertTrue(a.save("<!DOCTYPE html>fixed<!--photoflix:24-->"));
+  a=start();assertTrue(a.save("<!DOCTYPE html>broken<!--photoflix:24-->"));
+  assertTrue(shown(start()).contains("broken"));/* ok() 없음 */ a=start();assertEquals(22,MainActivity.version(shown(a)));assertFalse(a.save("<!DOCTYPE html>broken<!--photoflix:24-->"));assertTrue(a.save("<!DOCTYPE html>fixed<!--photoflix:25-->"));
  }
  @Test public void relay()throws Exception{
   String page=start().new Bridge().fetch("https://photos.app.goo.gl/SHARE_LINK");java.util.regex.Matcher m=java.util.regex.Pattern.compile("https://lh3\\.googleusercontent\\.com/pw/[\\w-]+").matcher(page);assertTrue(m.find());
   android.webkit.WebResourceResponse r=MainActivity.relay(m.group()+"=mm,hls",null);assertEquals(200,r.getStatusCode());assertEquals("application/vnd.apple.mpegurl",r.getMimeType());assertTrue(MainActivity.text(r.getData()).startsWith("#EXTM3U"));
+  r=MainActivity.relay(m.group()+"=w16",null);String fn=r.getResponseHeaders().get("X-File-Name");System.err.println("file name "+fn);assertTrue(fn.endsWith(".jpg"));r.getData().close();
+  assertEquals("%ED%95%9C%EA%B8%80%20a.mp4",MainActivity.fileName("attachment; filename*=UTF-8''%ED%95%9C%EA%B8%80%20a.mp4"));assertEquals("%ED%95%9C%EA%B8%80%20a.mp4",MainActivity.fileName("inline;filename=\"한글 a.mp4\""));assertEquals("%ED%95%9C%EA%B8%80%20a.mp4",MainActivity.fileName("inline;filename=\""+new String("한글 a.mp4".getBytes("UTF-8"),"ISO-8859-1")+"\""));assertNull(MainActivity.fileName(null));assertNull(MainActivity.fileName("inline"));
   r=MainActivity.relay(m.group()+"=m37","bytes=100-199");assertEquals(206,r.getStatusCode());assertTrue(r.getResponseHeaders().get("Content-Range").startsWith("bytes 100-199/"));r.getData().close();
   assertEquals(403,MainActivity.relay("https://example.com/",null).getStatusCode());assertEquals(403,MainActivity.relay("https://evilgooglevideo.com/",null).getStatusCode());assertEquals(502,MainActivity.relay(null,null).getStatusCode());assertEquals(404,MainActivity.relay(m.group()+"=m59",null).getStatusCode());
  }
  @Test public void install()throws Exception{
-  MainActivity a=start();assertEquals(6,a.new Bridge().appVersion());
+  MainActivity a=start();assertEquals(7,a.new Bridge().appVersion());
   android.content.Intent ask=new android.content.Intent("ask");android.content.Intent i=new android.content.Intent().putExtra(android.content.pm.PackageInstaller.EXTRA_STATUS,-1).putExtra(android.content.Intent.EXTRA_INTENT,ask);
   new InstallReceiver().onReceive(a,i);assertEquals("ask",Shadows.shadowOf(RuntimeEnvironment.getApplication()).getNextStartedActivity().getAction());
   boolean live=Boolean.getBoolean("live");if(!live)return;

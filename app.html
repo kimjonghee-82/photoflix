@@ -130,6 +130,8 @@ header .acts{align-items:center;gap:2px}
 dialog .wide{display:block;width:100%;text-align:left;margin-bottom:8px;padding:13px 14px}
 fieldset{border:1px solid #555;border-radius:4px;margin:0 0 14px;padding:10px 12px}legend{color:var(--dim);font-size:14px;padding:0 4px}
 label.chk{display:flex;align-items:center;gap:10px;margin:0;padding:7px 0;color:#fff;font-size:16px}.chk input{width:22px;height:22px;margin:0;accent-color:var(--red);flex:none}
+.fnd{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #383838}.fnd img{width:72px;aspect-ratio:16/9;object-fit:cover;border-radius:4px;background:#333;flex:none}.fnd>div{flex:1;min-width:0}.fnd small{display:block;color:var(--dim);font-size:13px;line-height:1.4;margin-top:3px}.fnd small.dup{color:#ffb74d}.fnd input[type=text]{margin:0;padding:8px;font-size:14px}.fnd input[type=checkbox]{width:22px;height:22px;margin:0;accent-color:var(--red);flex:none}
+#foundList{max-height:30vh}
 .ticks{display:flex;flex-wrap:wrap;gap:0 18px}.ticks:empty{display:none}
 .addrow{display:flex;gap:8px;margin-bottom:14px}.addrow input{margin:0;flex:1;min-width:0}.addrow .btn{flex:none}
 .lrow{display:flex;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid #383838}.lrow span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.lrow .btn{padding:9px 11px;font-size:14px}.lrow .btn:disabled{opacity:.35}
@@ -163,7 +165,7 @@ input,textarea{display:block;width:100%;margin-top:6px;background:#333;border:1p
 </style>
 <title>포토플릭스</title><meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
-window.PF_VERSION = 21;
+window.PF_VERSION = 22;
 const store_ = (() => {
   let d = JSON.parse(localStorage.getItem('pf_videos') || 'null');
   const save = () => localStorage.setItem('pf_videos', JSON.stringify(d));
@@ -209,7 +211,22 @@ function listVideos() {
  * allow: 볼 수 있는 프로필 id 목록. ['*'] 는 모두, [] 는 주인(나)만.
  * 영상이 여러 개인 앨범 링크는 시리즈 이름이 없어도 시리즈로 만든다.
  */
-function addVideos(link, title, category, series, allow) {
+/** 링크에 든 영상을 미리 본다. same: 이미 있는 바로 그 영상, near: 길이가 천분의 1초까지 같은 영상 */
+const recent_ = {};
+function peekVideos(link) {
+  link = checkLink_(link);
+  const all = listVideos();
+  const found = readShare_(link);
+  recent_[link] = { at: Date.now(), found: found };
+  return found.map(function (f) {
+    const same = all.filter(function (v) { return v.link === link && v.key === f.key || f.key && v.key === f.key; })[0];
+    const near = !same && f.ms ? all.filter(function (v) { return v.ms === f.ms; })[0] : null;
+    return { link: link, key: f.key, src: f.src, ms: f.ms, same: same ? same.id : '', near: near ? near.id : '' };
+  });
+}
+
+/** names: { 영상 열쇠: 제목 }. 있으면 거기 든 영상만 넣고, 제목을 비워 두었을 때 그 제목을 쓴다. */
+function addVideos(link, title, category, series, allow, names) {
   link = checkLink_(link);
   title = clean_(title, 100);
   series = clean_(series, 60);
@@ -217,13 +234,15 @@ function addVideos(link, title, category, series, allow) {
   const all = listVideos();
   const existing = {};
   all.forEach(function (v) { existing[v.link + '|' + v.key] = v; if (v.key) existing[v.key] = v; });
-  const found = readShare_(link);
+  const saved = recent_[link] && Date.now() - recent_[link].at < 6e5 ? recent_[link].found : readShare_(link);
+  const found = names ? saved.filter(function (f) { return f.key in names; }) : saved;
   const fresh = found.filter(function (f) { return !existing[link + '|' + f.key] && !(f.key && existing[f.key]); });
   if (!series && fresh.length > 1) { series = title; title = ''; }
   const again = series ? found.filter(function (f) { return fresh.indexOf(f) < 0; }).map(function (f) {
     return existing[link + '|' + f.key] || existing[f.key];
   }).filter(function (v) { return !placeIn_(v, series); }) : [];
   if (!fresh.length && !again.length) throw new Error('이미 등록된 영상입니다.');
+  if (!series && !title && fresh.length === 1 && names) title = clean_(names[fresh[0].key], 100);
   if (!series && !title) throw new Error('제목이나 시리즈 이름을 넣어 주세요.');
 
   if (again.length) addToSeries(again.map(function (v) { return v.id; }), series, category);
@@ -235,7 +254,7 @@ function addVideos(link, title, category, series, allow) {
     const id = Utilities.getUuid();
     props['v_' + id] = JSON.stringify({
       id: id, link: link, key: f.key, src: f.src, ms: f.ms,
-      title: title && fresh.length > 1 ? title + ' ' + (i + 1) : title,
+      title: title && fresh.length > 1 ? title + ' ' + (i + 1) : title || clean_(names && names[f.key], 100),
       series: series, category: end.category || category || '내 영상', added: added, order: end.next + i,
       allow: allow || []
     });
@@ -446,7 +465,7 @@ function parseShare_(html) {
   return videos.length ? videos : (all.length === 1 ? all : []);
 }
 
-const api_ = { listVideos, addVideos, deleteVideo, editVideo, editSeries, orderEpisodes, addToSeries, setPlaces, removeFromSeries, setPlot, refreshVideo };
+const api_ = { listVideos, peekVideos, addVideos, deleteVideo, editVideo, editSeries, orderEpisodes, addToSeries, setPlaces, removeFromSeries, setPlot, refreshVideo };
 window.google = { script: { run: { withSuccessHandler: ok => ({ withFailureHandler: no => new Proxy({}, { get: (_, f) => (...a) =>
   setTimeout(() => { let r; try { r = api_[f](...a); } catch (e) { return no(e); } ok(r); }, 50) }) }) } } };
 </script>
@@ -503,6 +522,7 @@ window.google = { script: { run: { withSuccessHandler: ok => ({ withFailureHandl
 <dialog id="dlg"><form id="form">
   <h2 id="dlgTitle"></h2>
   <label id="fLink">구글포토 공유링크 (여러 개면 줄을 바꿔 넣으세요)<textarea name="link" rows="2" placeholder="https://photos.app.goo.gl/..."></textarea></label>
+  <div id="found" hidden><p class="lab" id="foundNote" role="status"></p><div class="listbox" id="foundList"></div></div>
   <label>시리즈 이름 (단독 영상이면 비워 두세요)<input name="series" maxlength="60" list="names" placeholder="예: 제주도 여행"><datalist id="names"></datalist></label>
   <label id="fTitle">제목 (시리즈면 비워도 돼요)<input name="title" maxlength="100"></label>
   <fieldset id="fLists"><legend>재생목록 (여러 개 고를 수 있어요)</legend><div class="ticks" id="inLists"></div><input name="category" maxlength="20" placeholder="새 목록 이름 (예: 영화)" aria-label="새 목록 이름" autocomplete="off"></fieldset>
@@ -1492,12 +1512,66 @@ function form(m, v) { // m: add(새 영상) | edit(영상 수정) | series(시�
   const f = $('form'); f.reset(); $('err').textContent = '';
   $('dlgTitle').textContent = { add: '영상 추가', edit: '영상 수정', series: '시리즈 이름·줄거리·공개 범위' }[m];
   $('save').textContent = m === 'add' ? '추가' : '저장';
+  resetPeek();
   $('fPlot').hidden = m === 'add'; f.plot.value = m === 'edit' ? v.plot || '' : m === 'series' ? seriesPlot(v.series) : '';
   $('fLink').hidden = m !== 'add'; $('fTitle').hidden = m === 'series'; $('fLists').hidden = m === 'edit' && !!v.series; tickLists($('inLists'), m !== 'add' ? listsOf(v) : filter[1] === ':' ? [filter.slice(2)] : []);
   drawAllow(v ? v.allow || [] : read('pf_allow', []));
   if (v) { f.series.value = v.series || ''; if (m === 'edit') f.title.value = v.title; }
   $('dlg').showModal();
 }
+/* 링크를 넣으면 안에 든 영상을 미리 보여 준다: 파일 이름, 길이, 이미 있는 영상인지 */
+async function nameOf(src) { // 올린 파일의 이름 (앱 7.0 부터)
+  if (!(window.PhotoflixNative && PhotoflixNative.canProxy)) return '';
+  try {
+    const x = await fetch(relayed(src + '=w16')), n = decodeURIComponent(x.headers.get('X-File-Name') || '');
+    return n.replace(/\.[A-Za-z0-9]{2,4}$/, '').trim();
+  } catch (e) { return ''; }
+}
+let peeks = new Map(), peeking = Promise.resolve(), peekTimer = 0, autoTitle = '';
+const linksIn = text => [...new Set(text.match(/https:\/\/[^\s"<>]+/g) || [])];
+function resetPeek() { peeks = new Map(); autoTitle = ''; $('found').hidden = true; $('foundList').textContent = ''; $('foundNote').textContent = ''; }
+function peek() {
+  const links = linksIn($('form').link.value).filter(l => !peeks.has(l)), mine = peeks;
+  if (!links.length) return drawFound();
+  $('found').hidden = false; $('foundNote').textContent = '링크 안의 영상을 확인하는 중이에요…';
+  peeking = peeking.then(async () => {
+    for (const l of links) {
+      if (mine !== peeks || mine.has(l)) continue;
+      try {
+        const rows = await call('peekVideos', l);
+        await Promise.all(rows.map(async f => {
+          f.name = await nameOf(f.src); f.on = !f.same && !f.near;
+          const old = videos.find(v => v.id === (f.same || f.near));
+          if (f.same) f.dup = '이미 있는 영상이에요' + (old ? ': ' + fullName(old) : '');
+          else if (f.near) f.dup = (f.name && old && await nameOf(old.src) === f.name ? '파일 이름과 길이가' : '길이가') + ' 똑같은 영상이 있어요' + (old ? ': ' + fullName(old) : '');
+        }));
+        mine.set(l, rows);
+      } catch (e) { mine.set(l, { error: errText(e) }); }
+    }
+    if (mine === peeks) drawFound();
+  });
+}
+function drawFound() {
+  const links = linksIn($('form').link.value), all = [], seen = [], bad = [];
+  links.forEach(l => { const x = peeks.get(l); if (!x) return; if (x.error) bad.push(x.error); else all.push(...x); });
+  $('found').hidden = !all.length && !bad.length; $('foundList').textContent = '';
+  all.forEach(f => { // 넣은 링크끼리 겹치는 것
+    if (!f.dup && seen.some(o => f.key && o.key === f.key || f.ms && o.ms === f.ms)) { f.dup = '위에 있는 영상과 같아요'; f.on = false; }
+    seen.push(f);
+    const d = el('div', 'fnd'), img = el('img'), box = el('div'), i = el('input'); img.alt = ''; img.src = f.src + '=w200-h113-c';
+    if (all.length > 1) { const t = el('input'); t.type = 'text'; t.maxLength = 100; t.value = f.name; t.placeholder = '제목'; t.setAttribute('aria-label', '제목'); t.oninput = () => { f.name = t.value; }; box.append(t); }
+    else box.append(f.name || '영상 1개');
+    if (f.ms) box.append(el('small', '', clock(f.ms)));
+    if (f.dup) box.append(el('small', 'dup', '⚠ ' + f.dup));
+    i.type = 'checkbox'; i.checked = f.on; i.setAttribute('aria-label', '추가'); i.onchange = () => { f.on = i.checked; };
+    d.append(img, box, i); $('foundList').append(d);
+  });
+  const dup = all.filter(f => f.dup).length;
+  $('foundNote').textContent = [all.length ? '영상 ' + all.length + '개를 찾았어요.' : '', dup ? '겹치는 ' + dup + '개는 체크를 빼 두었어요. 그래도 넣으려면 체크하세요.' : '', ...bad].filter(Boolean).join(' ');
+  const t = $('form').title; // 영상이 하나면 파일 이름을 제목 칸에 넣어 준다
+  if (t.value === autoTitle) t.value = autoTitle = all.length === 1 ? all[0].name : '';
+}
+$('form').link.addEventListener('input', () => { clearTimeout(peekTimer); peekTimer = setTimeout(peek, 500); });
 function drawAllow(on) {
   $('allow').textContent = '';
   const box = (value, name) => {
@@ -1670,7 +1744,7 @@ function addShared(text) { // 다른 앱에서 공유로 들어온 링크
   if (!owner()) return alert('영상 추가는 "' + profiles[0].name + '" 프로필에서 할 수 있어요.');
   if (!$('player').hidden) close();
   if (!$('dlg').open) form('add');
-  $('form').link.value = text; $('form').series.focus();
+  $('form').link.value = text; peek(); $('form').series.focus();
 }
 function hash(pin, salt) { // 저장된 번호가 그대로 보이지 않게만 한다
   let a = 0xdeadbeef, b = 0x41c6ce57;
@@ -1742,21 +1816,30 @@ $('oneDel').onclick = () => {
 };
 $('form').onsubmit = async e => {
   e.preventDefault();
-  const f = $('form'), text = $('save').textContent, title = f.title.value.trim(), series = f.series.value.trim(), cat = mode === 'add' ? '' : target.category;
+  const f = $('form'), text = $('save').textContent, series = f.series.value.trim(), cat = mode === 'add' ? '' : target.category;
+  let title = f.title.value.trim();
   const useLists = !$('fLists').hidden, had = new Set(videos.map(keyOf));
   const allow = [...document.querySelectorAll('#allow input:checked')].map(x => x.value);
   $('save').disabled = true; $('err').textContent = '';
   let done = 0;
   try {
     if (mode === 'add') {
-      const links = f.link.value.match(/https:\/\/\S+/g) || [];
+      const links = linksIn(f.link.value);
       if (!links.length) throw new Error('구글포토 공유링크를 넣어 주세요.');
-      if (!title && !series) throw new Error('제목이나 시리즈 이름을 넣어 주세요.');
+      $('save').textContent = '확인 중…'; clearTimeout(peekTimer); peek(); await peeking;
+      const rows = links.flatMap(l => { const x = peeks.get(l); return x && !x.error ? x : []; });
+      if (series && rows.length && rows.every(x => x.same && !x.on)) rows.forEach(x => { x.on = true; }); // 있는 영상을 다른 시리즈에도 넣으려는 것
+      const on = rows.filter(x => x.on);
+      if (rows.length && !on.length) throw new Error('추가할 영상에 체크해 주세요. 이미 있는 영상은 체크가 빠져 있어요.');
+      const many = on.length > 1; title = f.title.value.trim();
+      if (!title && !series && (many || !on.length || !on[0].name)) throw new Error(many ? '영상이 여러 개예요. 시리즈 이름을 넣어 주세요.' : '제목이나 시리즈 이름을 넣어 주세요.');
       for (const link of links) {
-        $('save').textContent = '확인 중… ' + (links.length > 1 ? (done + 1) + '/' + links.length : '');
+        const got = peeks.get(link), names = got && !got.error ? Object.fromEntries(got.filter(x => x.on).map(x => [x.key, x.name])) : undefined;
+        if (names && !Object.keys(names).length) continue;
+        $('save').textContent = '넣는 중… ' + (links.length > 1 ? (done + 1) + '/' + links.length : '');
         // 링크 여러 개 + 시리즈 이름 없음 → 제목을 시리즈 이름으로
-        if (links.length > 1) await call('addVideos', link, series && title ? title + ' ' + (done + 1) : '', cat, series || title, allow);
-        else await call('addVideos', link, title, cat, series, allow);
+        if (links.length > 1 && many) await call('addVideos', link, series && title ? title + ' ' + (done + 1) : '', cat, series || title, allow, names);
+        else await call('addVideos', link, title, cat, series, allow, names);
         done++;
       }
     } else if (mode === 'edit') {
@@ -1782,7 +1865,7 @@ $('form').onsubmit = async e => {
     }
   } catch (x) {
     $('err').textContent = (done ? done + '개는 추가했고, 다음 링크에서 멈췄습니다: ' : '') + errText(x);
-    if (done) { f.link.value = f.link.value.match(/https:\/\/\S+/g).slice(done).join('\n'); load(); }
+    if (done) { const rest = linksIn(f.link.value).slice(done); f.link.value = rest.join('\n'); await load(); peeks = new Map(); peek(); }
   }
   $('save').disabled = false; $('save').textContent = text;
 };
@@ -1816,4 +1899,4 @@ function fromShare(text) { addShared(text); }
 </script>
 </body>
 </html>
-<!--photoflix:21-->
+<!--photoflix:22-->

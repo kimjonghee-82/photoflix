@@ -27,7 +27,22 @@ function listVideos() {
  * allow: 볼 수 있는 프로필 id 목록. ['*'] 는 모두, [] 는 주인(나)만.
  * 영상이 여러 개인 앨범 링크는 시리즈 이름이 없어도 시리즈로 만든다.
  */
-function addVideos(link, title, category, series, allow) {
+/** 링크에 든 영상을 미리 본다. same: 이미 있는 바로 그 영상, near: 길이가 천분의 1초까지 같은 영상 */
+const recent_ = {};
+function peekVideos(link) {
+  link = checkLink_(link);
+  const all = listVideos();
+  const found = readShare_(link);
+  recent_[link] = { at: Date.now(), found: found };
+  return found.map(function (f) {
+    const same = all.filter(function (v) { return v.link === link && v.key === f.key || f.key && v.key === f.key; })[0];
+    const near = !same && f.ms ? all.filter(function (v) { return v.ms === f.ms; })[0] : null;
+    return { link: link, key: f.key, src: f.src, ms: f.ms, same: same ? same.id : '', near: near ? near.id : '' };
+  });
+}
+
+/** names: { 영상 열쇠: 제목 }. 있으면 거기 든 영상만 넣고, 제목을 비워 두었을 때 그 제목을 쓴다. */
+function addVideos(link, title, category, series, allow, names) {
   link = checkLink_(link);
   title = clean_(title, 100);
   series = clean_(series, 60);
@@ -35,13 +50,15 @@ function addVideos(link, title, category, series, allow) {
   const all = listVideos();
   const existing = {};
   all.forEach(function (v) { existing[v.link + '|' + v.key] = v; if (v.key) existing[v.key] = v; });
-  const found = readShare_(link);
+  const saved = recent_[link] && Date.now() - recent_[link].at < 6e5 ? recent_[link].found : readShare_(link);
+  const found = names ? saved.filter(function (f) { return f.key in names; }) : saved;
   const fresh = found.filter(function (f) { return !existing[link + '|' + f.key] && !(f.key && existing[f.key]); });
   if (!series && fresh.length > 1) { series = title; title = ''; }
   const again = series ? found.filter(function (f) { return fresh.indexOf(f) < 0; }).map(function (f) {
     return existing[link + '|' + f.key] || existing[f.key];
   }).filter(function (v) { return !placeIn_(v, series); }) : [];
   if (!fresh.length && !again.length) throw new Error('이미 등록된 영상입니다.');
+  if (!series && !title && fresh.length === 1 && names) title = clean_(names[fresh[0].key], 100);
   if (!series && !title) throw new Error('제목이나 시리즈 이름을 넣어 주세요.');
 
   if (again.length) addToSeries(again.map(function (v) { return v.id; }), series, category);
@@ -53,7 +70,7 @@ function addVideos(link, title, category, series, allow) {
     const id = Utilities.getUuid();
     props['v_' + id] = JSON.stringify({
       id: id, link: link, key: f.key, src: f.src, ms: f.ms,
-      title: title && fresh.length > 1 ? title + ' ' + (i + 1) : title,
+      title: title && fresh.length > 1 ? title + ' ' + (i + 1) : title || clean_(names && names[f.key], 100),
       series: series, category: end.category || category || '내 영상', added: added, order: end.next + i,
       allow: allow || []
     });

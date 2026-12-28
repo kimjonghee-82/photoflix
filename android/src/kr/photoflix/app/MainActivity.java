@@ -279,6 +279,8 @@ public class MainActivity extends Activity {
                 Map<String, String> h = new HashMap<String, String>();
                 for (String k : new String[] { "Content-Length", "Content-Range", "Accept-Ranges" })
                     if (c.getHeaderField(k) != null) h.put(k, c.getHeaderField(k));
+                String name = fileName(c.getHeaderField("Content-Disposition"));
+                if (name != null) h.put("X-File-Name", name);
                 h.put("Cache-Control", "no-store");
                 String type = c.getContentType();
                 type = type == null ? "application/octet-stream" : type.split(";")[0].trim();
@@ -290,6 +292,24 @@ public class MainActivity extends Activity {
         if (code < 400) code = 502;
         return new WebResourceResponse("text/plain", "utf-8", code, "Error", new HashMap<String, String>(),
             new java.io.ByteArrayInputStream(new byte[0]));
+    }
+
+    /** Content-Disposition 의 파일 이름을 %인코딩으로. 머리말에는 한글을 그대로 실을 수 없다. 없으면 null */
+    static String fileName(String d) {
+        if (d == null) return null;
+        try {
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("filename\\*=(?:UTF-8|utf-8)''([^;]+)").matcher(d);
+            if (m.find()) return m.group(1).trim();
+            m = java.util.regex.Pattern.compile("filename=\"((?:[^\"\\\\]|\\\\.)*)\"").matcher(d);
+            if (!m.find()) return null;
+            String s = m.group(1).replaceAll("\\\\(.)", "$1");
+            boolean raw = false; // UTF-8 바이트가 한 글자씩 풀려 온 경우 되돌린다
+            for (int i = 0; i < s.length(); i++) { if (s.charAt(i) > 255) { raw = false; break; } if (s.charAt(i) > 127) raw = true; }
+            if (raw) s = new String(s.getBytes("ISO-8859-1"), "UTF-8");
+            return java.net.URLEncoder.encode(s, "UTF-8").replace("+", "%20");
+        } catch (java.io.UnsupportedEncodingException e) {
+            return null;
+        }
     }
 
     static boolean allowed(URL u) {
