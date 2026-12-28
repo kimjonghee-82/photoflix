@@ -140,6 +140,10 @@ label.chk{display:flex;align-items:center;gap:10px;margin:0;padding:7px 0;color:
 #eps li{position:relative}#eps li.own .ep{padding-right:34px}#eps .dots{top:50%;margin-top:-22px;right:-8px;height:44px;padding:9px 8px}#eps .dots .ic{background:none}
 .card.drag{z-index:3;transition:none;opacity:.94}.card.drag .thumb{box-shadow:0 0 0 3px #fff,0 12px 30px #000}.row,.grid{overflow-anchor:none}
 .more{display:flex;width:100%;align-items:baseline;gap:8px;background:none;text-align:left;font:inherit;color:inherit;padding:0}.more small{font-size:13px;font-weight:700;color:var(--dim)}
+.steps{margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.6;color:#ddd}.steps b{color:#fff;user-select:text;-webkit-user-select:text}#keyErr{color:#ff8a80;min-height:1.5em;margin:0 0 8px}.tm{font-size:11.5px!important;margin:4px 0 10px}
+.hit{display:flex;gap:12px;align-items:flex-start;width:100%;padding:8px 0;background:none;border-bottom:1px solid #383838;text-align:left;color:#fff;font-size:15px}.hit img,#infoPic{width:56px;aspect-ratio:2/3;object-fit:cover;border-radius:4px;background:#333;flex:none}.hit span{flex:1;min-width:0;line-height:1.35}
+.hit small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:var(--dim);font-size:13px;margin-top:3px}.hit input{width:22px;height:22px;margin:0;accent-color:var(--red);flex:none;align-self:center}
+.poster{display:flex;gap:14px;margin:0 0 12px}#infoPic{width:96px}.poster b{display:block;margin:0 0 10px;font-size:17px;line-height:1.35}#infoEps select{width:100%;padding:10px;margin-top:6px;border-radius:4px;background:#333;color:#fff;border:1px solid #666;font:inherit}
 .tools2{display:flex;gap:8px;padding:4px var(--pad) 6px;overflow-x:auto}.tools2 button{flex:none;padding:8px 13px;border-radius:99px;background:#2b2b2b;color:#ddd;font-size:13px;font-weight:700}.tools2 button[aria-pressed=true]{background:#fff;color:#000}
 .fillTile{flex:0 0 clamp(116px,28.5vw,180px);aspect-ratio:5/7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:8px;border-radius:7px;background:rgba(255,255,255,.05);border:1px dashed #666;color:#bbb;font-size:14px;font-weight:700}
 #chips .new{background:none;border-style:dashed}
@@ -231,13 +235,29 @@ input,textarea{display:block;width:100%;margin-top:6px;background:#333;border:1p
 <section id="who" role="dialog" aria-labelledby="whoTitle"><div id="whoTop"><svg viewBox="0 0 112 132" aria-hidden="true"><defs><linearGradient id="sg1" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#6b2a9e"/><stop offset=".5" stop-color="#d81f5c"/><stop offset="1" stop-color="#ff5a2a"/></linearGradient><linearGradient id="sg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb3c8"/><stop offset="1" stop-color="#c74be0"/></linearGradient></defs><path d="M56 3c15 11 32 16 51 17v45c0 31-21 52-51 64C26 117 5 96 5 65V20C24 19 41 14 56 3z" fill="url(#sg2)"/><path d="M56 14c13 9 27 13 42 14v37c0 26-17 43-42 54-25-11-42-28-42-54V28c15-1 29-5 42-14z" fill="url(#sg1)"/><g id="sLock" fill="none" stroke="#fff" stroke-width="3.500" stroke-linejoin="round" stroke-linecap="round"><rect x="40" y="58" width="32" height="25" rx="3"/><path d="M46 58v-6a10 10 0 0 1 20 0v6M56 67v7"/></g><path id="sPlay" d="M46 48v34l28-17z" fill="#fff"/></svg><h1 id="whoTitle"></h1></div><div id="whoLow"><p>프로필을 선택하세요</p><div id="whos"></div></div></section>
 
 <dialog id="setDlg"><h2>설정</h2><p class="lab">화질</p><div class="seg q"></div><p class="lab" id="qNote"></p>
-  <button class="btn wide" id="setMix">있는 영상으로 새 시리즈 만들기</button><button class="btn wide" id="setAuto"></button><button class="btn wide" id="setSave">백업하기</button><button class="btn wide" id="setLoad">백업에서 되돌리기</button><p class="lab" id="saveNote"></p><button class="btn wide" id="setPro">프로필 관리</button><button class="btn wide" id="setWho">프로필 바꾸기</button>
-  <p class="lab" id="ver"></p><div class="acts"><button class="btn white" id="setShut">닫기</button></div></dialog>
+  <button class="btn wide" id="setMix">있는 영상으로 새 시리즈 만들기</button><button class="btn wide" id="setAuto"></button><button class="btn wide" id="setInfo">줄거리·포스터 한꺼번에 불러오기</button><button class="btn wide" id="setSave">백업하기</button><button class="btn wide" id="setLoad">백업에서 되돌리기</button><p class="lab" id="saveNote"></p><button class="btn wide" id="setPro">프로필 관리</button><button class="btn wide" id="setWho">프로필 바꾸기</button>
+  <button class="btn wide" id="setCheck" hidden>새 버전 확인</button><p class="lab" id="ver"></p><div class="acts"><button class="btn white" id="setShut">닫기</button></div></dialog>
 
 <dialog id="menuDlg"><h2 id="menuTitle"></h2><p class="lab" id="menuSub"></p><div id="menuList"></div><div class="acts"><button class="btn" id="menuShut">닫기</button></div></dialog>
 
 <dialog id="pickDlg"><h2 id="pickTitle"></h2><p class="lab" id="pickInfo" role="status"></p><div id="picks"></div><div class="acts"><button class="btn" id="pickMore">다른 장면 보기</button><button class="btn" id="pickShut">닫기</button></div></dialog>
 <input type="file" id="picFile" accept="image/*" hidden><input type="file" id="backFile" hidden>
+<dialog id="keyDlg"><form id="key"><h2>영화 정보 키 넣기</h2><p class="lab">줄거리와 포스터는 영화 정보 사이트 TMDB 에서 가져옵니다. 무료 키를 한 번만 넣으면 됩니다.</p>
+  <ol class="steps"><li>인터넷에서 <b>themoviedb.org</b> 에 가입하고 로그인합니다.</li><li><b>themoviedb.org/settings/api</b> 를 열어 API 키를 신청합니다.</li><li><b>API 키</b>(짧은 쪽)를 복사해 아래에 붙여 넣습니다.</li></ol>
+  <label>API 키<input name="key" autocomplete="off" autocapitalize="off" spellcheck="false"></label><p id="keyErr" role="alert"></p>
+  <div class="acts"><button type="button" class="btn" id="keyShut">취소</button><button class="btn red" id="keySave">확인</button></div></form></dialog>
+<dialog id="infoDlg"><h2>줄거리·포스터 불러오기</h2><p class="lab" id="infoName"></p>
+  <form class="addrow" id="infoFind"><input name="word" maxlength="100" aria-label="찾을 제목" autocomplete="off"><button class="btn red">찾기</button></form>
+  <p class="lab" id="infoNote" role="status"></p><div class="listbox" id="infoList"></div>
+  <form id="infoOne" hidden><div class="poster"><img id="infoPic" alt=""><div><b id="infoTitle"></b><label class="chk" id="infoPicL"><input type="checkbox" name="pic">포스터를 썸네일로</label><label class="chk"><input type="checkbox" name="usePlot">줄거리 넣기</label></div></div>
+    <textarea name="plot" rows="5" maxlength="300" aria-label="줄거리"></textarea>
+    <div id="infoEps"><label class="chk"><input type="checkbox" name="eps">회차 제목·줄거리도 넣기</label><label>시즌<select name="season"></select></label></div>
+    <div class="acts"><button type="button" class="btn" id="infoBack">← 다시 고르기</button><button class="btn red" id="infoSave">저장</button></div></form>
+  <p class="lab tm">이 제품은 TMDB API를 사용하지만 TMDB의 보증이나 인증을 받지 않았습니다.</p>
+  <div class="acts"><button class="btn" id="infoKey">키 바꾸기</button><button class="btn" id="infoShut">닫기</button></div></dialog>
+<dialog id="bulkDlg"><h2>한꺼번에 불러오기</h2><p class="lab" id="bulkNote" role="status"></p><button class="btn" id="bulkAll">모두 고르기</button><div class="listbox" id="bulkList"></div>
+  <p class="lab tm">이 제품은 TMDB API를 사용하지만 TMDB의 보증이나 인증을 받지 않았습니다.</p>
+  <div class="acts"><button class="btn" id="bulkShut">닫기</button><button class="btn red" id="bulkGo">찾기</button></div></dialog>
 <dialog id="inDlg"><form id="in"><h2>재생목록에 넣기</h2><p class="lab" id="inName"></p><div class="listbox" id="inList"></div>
   <label>새 목록 만들기<input name="name" maxlength="20" placeholder="예: 영화, 드라마" autocomplete="off"></label>
   <div class="acts"><button type="button" class="btn" id="inShut">취소</button><button class="btn red">저장</button></div></form></dialog>
@@ -515,11 +535,12 @@ function seriesMenu(name) {
     ['있는 영상 넣기', () => mixVideos(name)],
     ['재생목록에 넣기', () => putInLists(v)],
     firstItem(v), pinItem(v),
+    ['줄거리·포스터 불러오기', () => findInfo(v, true)],
     ['썸네일 바꾸기', () => picMenu(name, 's:' + name, upNext(episodes(name)))],
     ['이름·줄거리·공개 범위', () => form('series', v)]]);
 }
 function videoMenu(v) {
-  const name = fullName(v), items = [['다른 시리즈에도 넣기', () => putVideo(v)], ['썸네일 바꾸기', () => picMenu(name, v.id, v)], ['제목·줄거리·공개 범위', () => form('edit', v)]];
+  const name = fullName(v), items = [['다른 시리즈에도 넣기', () => putVideo(v)], ['줄거리·포스터 불러오기', () => findInfo(v, false)], ['썸네일 바꾸기', () => picMenu(name, v.id, v)], ['제목·줄거리·공개 범위', () => form('edit', v)]];
   if (!v.series) items.push(['재생목록에 넣기', () => putInLists(v)], firstItem(v), pinItem(v));
   if (v.series) items.push(['이 시리즈에서 빼기', async () => {
     const left = placesOf(v).length > 1;
@@ -672,7 +693,7 @@ function render() {
   }
   const fill = (id, list) => { $(id).textContent = ''; list.forEach(x => { const o = el('option'); o.value = x; $(id).append(o); }); };
   fill('names', names);
-  ['add', 'dAdd', 'hint', 'setMix', 'setPro', 'setAuto', 'setSave', 'setLoad', 'saveNote'].forEach(id => { $(id).hidden = !owner(); });
+  ['add', 'dAdd', 'hint', 'setMix', 'setPro', 'setAuto', 'setInfo', 'setSave', 'setLoad', 'saveNote'].forEach(id => { $(id).hidden = !owner(); });
   if (!proxy) $('setAuto').hidden = true;
   if (!videos.length && !owner()) $('empty').textContent = '이 프로필로 볼 수 있는 영상이 아직 없습니다.';
   renderSeries();
@@ -1539,6 +1560,163 @@ $('backFile').onchange = async () => {
     await restore(b); PhotoflixNative.apply();
   } catch (e) { alert(errText(e)); }
 };
+/* 줄거리·포스터: 영화 정보 사이트 TMDB. 고른 제목만 보낸다 */
+const viaApp = () => window.PhotoflixNative && PhotoflixNative.appVersion && PhotoflixNative.appVersion() >= 9; // 앱 9.0 부터 중계
+const web = u => fetch(viaApp() ? relayed(u) : u);
+const poster = (p, size) => 'https://image.tmdb.org/t/p/' + size + p;
+async function tmdb(path, more, key) {
+  let r;
+  try { r = await web('https://api.themoviedb.org/3/' + path + '?' + new URLSearchParams({ api_key: key || read('pf_tmdb', ''), language: 'ko-KR', ...more })); }
+  catch (e) { throw new Error('영화 정보 사이트에 연결하지 못했어요. 인터넷을 확인해 주세요.'); }
+  if (r.status === 401) { const e = new Error('키가 맞지 않아요. 다시 확인해 주세요.'); e.key = true; throw e; }
+  if (r.status === 429) throw new Error('너무 많이 찾았어요. 잠시 뒤에 다시 해 주세요.');
+  if (!r.ok) throw new Error('영화 정보 사이트가 응답하지 않아요. 잠시 뒤에 다시 해 주세요.');
+  return r.json();
+}
+function cleanTitle(t) { // 파일 이름에서 화질 표시 등을 떼고, 연도는 따로
+  let s = t.replace(/\[[^\]]*\]/g, ' ').replace(/[._]+/g, ' ');
+  const y = /(?:^|\D)((?:19|20)\d\d)(?!\d|p)/.exec(s.slice(1)), year = y ? y[1] : '';
+  s = s.replace(/\b(2160p|1080p|720p|480p|4k|uhd|x26[45]|h ?26[45]|hevc|blu-?ray|b[dr]rip|web-?(dl|rip)?|hdtv|hdrip|dvdrip|aac|ddp?5?|remux)\b.*$/i, ' ').replace(/\bS\d\d?(E\d+)?\b.*$|\bE\d\d+\b.*$/i, ' ').replace(/\s\d+\s*[화회]\s*$/, ' ');
+  if (year) s = s.replace(new RegExp('\\(?' + year + '\\)?(?!년)'), ' ');
+  s = s.replace(/\(\s*\)/g, ' ').replace(/\s+/g, ' ').trim();
+  return { word: s || t.trim(), year };
+}
+const yearOf = x => (x.release_date || x.first_air_date || '').slice(0, 4);
+const nameOfHit = x => (x.title || x.name || '') + (yearOf(x) ? ' (' + yearOf(x) + ')' : '');
+const flat = s => (s || '').toLowerCase().replace(/[\s\p{P}]/gu, '');
+async function search(title, tvFirst) {
+  const { word, year } = cleanTitle(title), r = await tmdb('search/multi', { query: word, include_adult: 'false' });
+  const score = x => (year && yearOf(x) === year ? 4 : 0) + ([x.title, x.name, x.original_title, x.original_name].some(n => n && flat(n) === flat(word)) ? 3 : 0) + (tvFirst === (x.media_type === 'tv') ? 1 : 0);
+  return (r.results || []).filter(x => (x.media_type === 'movie' || x.media_type === 'tv') && !x.adult).map((x, i) => [x, score(x) - i / 100]).sort((a, b) => b[1] - a[1]).map(x => Object.assign(x[0], { sure: x[1] > 2 }));
+}
+const clip = s => { s = (s || '').trim().replace(/\s+/g, ' '); if (s.length <= 300) return s; const cut = s.slice(0, 299), end = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('다.') + 1); return end > 120 ? cut.slice(0, end + 1).trim() : cut + '…'; };
+async function savePoster(key, path) {
+  const r = await web(poster(path, 'w500')); if (!r.ok) throw new Error('포스터를 받지 못했어요.');
+  const b = await r.blob(); if (!b.size) throw new Error('포스터를 받지 못했어요.');
+  await putPic(key, new Blob([b], { type: 'image/jpeg' }));
+}
+let afterKey = null;
+function needKey(then) { if (read('pf_tmdb', '')) return then(); afterKey = then; $('key').reset(); $('keyErr').textContent = ''; $('keyDlg').showModal(); }
+$('key').onsubmit = async e => {
+  e.preventDefault();
+  const k = $('key').key.value.trim(), bad = t => { $('keyErr').textContent = t; };
+  if (/^eyJ/.test(k)) return bad('긴 쪽(읽기 액세스 토큰)이에요. 짧은 "API 키"를 넣어 주세요.');
+  if (!/^[0-9a-f]{32}$/i.test(k)) return bad('API 키는 영어와 숫자 32글자예요. 빠진 글자가 없는지 봐 주세요.');
+  $('keySave').disabled = true; bad('확인 중…');
+  try { await tmdb('configuration', {}, k); write('pf_tmdb', k); $('keyDlg').close(); const f = afterKey; afterKey = null; if (f) f(); }
+  catch (x) { bad(errText(x)); }
+  $('keySave').disabled = false;
+};
+$('keyShut').onclick = () => $('keyDlg').close();
+let info = null; // { v, set: 시리즈 전체인지, hit }
+function findInfo(v, set) {
+  needKey(() => {
+    info = { v, set }; $('infoName').textContent = set ? v.series + ' (시리즈)' : fullName(v);
+    $('infoFind').word.value = cleanTitle(set ? v.series : v.title || v.series).word; $('infoOne').hidden = true;
+    $('infoDlg').showModal(); infoSearch(set ? v.series : v.title || v.series);
+  });
+}
+function hitRow(x, tag) {
+  const b = el(tag, 'hit'), img = el('img'), t = el('span', '', nameOfHit(x)); img.alt = ''; img.loading = 'lazy'; if (x.poster_path) img.src = poster(x.poster_path, 'w154');
+  t.append(el('small', '', (x.media_type === 'tv' ? '드라마·TV' : '영화') + ' · ' + (x.overview || '한국어 줄거리가 없어요'))); b.append(img, t); return b;
+}
+async function infoSearch(title) {
+  const mine = info; $('infoList').textContent = ''; $('infoList').hidden = $('infoFind').hidden = false; $('infoOne').hidden = true; $('infoNote').textContent = '찾는 중…';
+  try {
+    const l = await search(title, mine.set); if (info !== mine) return;
+    $('infoList').textContent = ''; $('infoNote').textContent = l.length ? '맞는 작품을 눌러 주세요.' : '찾지 못했어요. 제목을 짧게 고쳐서 다시 찾아 보세요.';
+    l.slice(0, 12).forEach(x => { const b = hitRow(x, 'button'); b.type = 'button'; b.onclick = () => infoPick(x); $('infoList').append(b); });
+  } catch (e) { if (info === mine) $('infoNote').textContent = errText(e); }
+}
+$('infoFind').onsubmit = e => { e.preventDefault(); infoSearch($('infoFind').word.value); };
+async function infoPick(x) {
+  const mine = info, f = $('infoOne'), had = mine.set ? seriesPlot(mine.v.series) : mine.v.plot; mine.hit = x;
+  $('infoList').hidden = $('infoFind').hidden = true; f.reset(); f.hidden = false; $('infoNote').textContent = had ? '이미 써 둔 줄거리가 있어 체크를 빼 두었어요.' : !x.overview ? '한국어 줄거리가 없는 작품이에요.' : '저장하기 전에 고칠 수 있어요.';
+  $('infoTitle').textContent = nameOfHit(x); $('infoPic').hidden = $('infoPicL').hidden = !x.poster_path; if (x.poster_path) $('infoPic').src = poster(x.poster_path, 'w342');
+  f.pic.checked = !!x.poster_path; f.plot.value = clip(x.overview); f.usePlot.checked = !had && !!x.overview;
+  $('infoEps').hidden = true; f.season.textContent = '';
+  if (mine.set && x.media_type === 'tv') try {
+    const d = await tmdb('tv/' + x.id); if (info !== mine || mine.hit !== x) return;
+    (d.seasons || []).filter(s => s.season_number > 0 && s.episode_count).forEach(s => { const o = el('option', '', (s.name || '시즌 ' + s.season_number) + ' · ' + s.episode_count + '화'); o.value = s.season_number; f.season.append(o); });
+    $('infoEps').hidden = !f.season.options.length;
+  } catch (e) {}
+}
+$('infoBack').onclick = () => { $('infoOne').hidden = true; $('infoList').hidden = $('infoFind').hidden = false; $('infoNote').textContent = '맞는 작품을 눌러 주세요.'; };
+$('infoOne').onsubmit = async e => {
+  e.preventDefault();
+  const { v, set, hit } = info, f = $('infoOne'), eps = !$('infoEps').hidden && f.eps.checked, plot = f.plot.value.trim();
+  if (!f.pic.checked && !f.usePlot.checked && !eps) { $('infoNote').textContent = '넣을 것을 체크해 주세요.'; return; }
+  $('infoSave').disabled = true; $('infoNote').textContent = '저장하는 중…';
+  try {
+    if (f.pic.checked && hit.poster_path) await savePoster(set ? 's:' + v.series : v.id, hit.poster_path);
+    if (f.usePlot.checked) { if (set) setSeriesPlot(v.series, v.series, plot); else await call('setPlot', v.id, plot); }
+    let n = 0;
+    if (eps) {
+      const d = await tmdb('tv/' + hit.id + '/season/' + f.season.value), by = new Map((d.episodes || []).map(x => [x.episode_number, x]));
+      for (const p of episodes(v.series)) {
+        const x = by.get(p.no); if (!x) continue;
+        const name = (x.name || '').trim(), title = name && !/^(에피소드|episode|제)?\s*\d+\s*[화회]?$/i.test(name) ? name.slice(0, 100) : p.title;
+        if (title !== p.title) await call('editVideo', p.id, title, p.category, p.series, p.allow || [], p.series);
+        if (x.overview) await call('setPlot', p.id, clip(x.overview)); n++;
+      }
+    }
+    $('infoDlg').close(); await load(); hint('✓ 저장했어요.' + (eps ? ' 회차 ' + n + '개를 채웠어요.' : ''), 3000);
+  } catch (x) { $('infoNote').textContent = errText(x); }
+  $('infoSave').disabled = false;
+};
+$('infoShut').onclick = () => $('infoDlg').close(); $('infoDlg').onclose = () => { info = null; };
+$('infoKey').onclick = () => { const old = read('pf_tmdb', ''), i = info; $('infoDlg').close(); localStorage.removeItem('pf_tmdb'); needKey(() => findInfo(i.v, i.set)); $('keyDlg').addEventListener('close', () => { if (!read('pf_tmdb', '')) write('pf_tmdb', old); }, { once: true }); };
+/* 여러 개: 줄거리가 없는 것만 보여 주고, 고른 제목만 찾는다. 찾은 것을 보고 나서 저장 */
+let bulk = null;
+$('setInfo').onclick = () => { $('setDlg').close(); needKey(bulkOpen); };
+function bulkOpen() {
+  const keys = new Set(), all = videos.filter(v => !keys.has(keyOf(v)) && keys.add(keyOf(v)) && !(v.series ? seriesPlot(v.series) : v.plot));
+  bulk = { step: 1, rows: [] }; $('bulkList').textContent = ''; $('bulkGo').textContent = '찾기'; $('bulkGo').disabled = !all.length; $('bulkAll').hidden = !all.length;
+  $('bulkNote').textContent = all.length ? '줄거리가 없는 것만 보입니다. 체크한 제목만 TMDB 에 보내 찾아요.' : '줄거리가 없는 영상이 없어요.';
+  all.forEach(v => { const [l, i] = pickRow(v.series ? { ...v, title: v.series, series: '' } : v, v.series ? '시리즈' : '영상'); i.setAttribute('aria-label', v.series || v.title); $('bulkList').append(l); bulk.rows.push({ v, i }); });
+  $('bulkDlg').showModal();
+}
+$('bulkAll').onclick = () => { const on = !bulk.rows.every(r => r.i.checked); bulk.rows.forEach(r => { r.i.checked = on; }); };
+$('bulkGo').onclick = async () => {
+  const mine = bulk, on = mine.rows.filter(r => r.i.checked), note = t => { if (bulk === mine) $('bulkNote').textContent = t; };
+  if (!on.length) return note('먼저 체크해 주세요.');
+  $('bulkGo').disabled = true; $('bulkAll').hidden = true;
+  if (mine.step === 1) {
+    let k = 0; const found = [];
+    try { for (const r of on) { note('찾는 중… ' + ++k + '/' + on.length); const x = (await search(r.v.series || r.v.title, !!r.v.series))[0]; if (bulk !== mine) return; found.push({ v: r.v, x }); } }
+    catch (e) { if (!found.length) { note(errText(e)); $('bulkGo').disabled = false; $('bulkAll').hidden = false; return; } }
+    if (bulk !== mine) return;
+    mine.step = 2; mine.rows = []; $('bulkList').textContent = '';
+    found.forEach(({ v, x }) => {
+      const mineName = v.series || v.title;
+      if (!x) { $('bulkList').append(el('p', 'lab', '✕ ' + mineName + ': 찾지 못했어요')); return; }
+      const l = hitRow(x, 'label'), i = el('input'); i.type = 'checkbox'; i.checked = x.sure; i.setAttribute('aria-label', mineName + ' 저장'); l.querySelector('span').prepend(el('small', '', mineName + ' →')); l.append(i); $('bulkList').append(l); mine.rows.push({ v, x, i });
+    });
+    $('bulkGo').textContent = '저장'; $('bulkGo').disabled = !mine.rows.length; $('bulkList').scrollTop = 0;
+    return note((found.length < on.length ? '중간에 멈춰서 ' + found.length + '개만 찾았어요. ' : '') + '다른 작품이면 체크를 빼세요. 확실하지 않은 것은 미리 빼 두었어요.');
+  }
+  let k = 0, miss = 0;
+  for (const { v, x } of on) {
+    note('저장하는 중… ' + ++k + '/' + on.length);
+    try {
+      const key = v.series ? 's:' + v.series : v.id;
+      if (x.overview) { if (v.series) setSeriesPlot(v.series, v.series, clip(x.overview)); else await call('setPlot', v.id, clip(x.overview)); }
+      if (x.poster_path && !pics.has(key)) await savePoster(key, x.poster_path);
+    } catch (e) { miss++; }
+  }
+  if (bulk === mine) $('bulkDlg').close();
+  await load(); hint('✓ ' + (on.length - miss) + '개를 저장했어요.' + (miss ? ' ' + miss + '개는 다 받지 못했어요.' : ''), 4000);
+};
+$('bulkShut').onclick = () => $('bulkDlg').close(); $('bulkDlg').onclose = () => { bulk = null; };
+/* 새 버전 확인 (앱 9.0 부터) */
+if (window.PhotoflixNative && PhotoflixNative.checkNow) {
+  $('setCheck').hidden = false;
+  $('setCheck').onclick = () => { $('setCheck').disabled = true; $('setCheck').textContent = '확인하는 중…'; PhotoflixNative.checkNow(); };
+}
+function updateEvent(state) {
+  $('setCheck').disabled = false; $('setCheck').textContent = state === 'same' ? '✓ 가장 새 버전이에요' : state === 'new' ? '새 버전이 있어요. 눌러서 적용' : '확인하지 못했어요. 다시 누르기';
+  if (state === 'new') $('setCheck').onclick = () => PhotoflixNative.apply();
+}
 const drawAuto = () => { $('setAuto').textContent = '30초 장면으로 썸네일 자동 만들기: ' + (auto ? '켜짐' : '꺼짐'); $('setAuto').setAttribute('aria-pressed', auto); };
 $('setAuto').onclick = () => { auto = !auto; write('pf_auto', auto ? 'on' : 'off'); drawAuto(); render(); autoPics(); };
 drawAuto();

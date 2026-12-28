@@ -36,8 +36,11 @@ import org.json.JSONObject;
 
 /** 화면은 HTML(내장본 또는 GitHub에서 받은 새 버전)이 그리고, 이 클래스는 공유 페이지 읽기, 전체 화면, 파일 선택, 업데이트를 맡는다. */
 public class MainActivity extends Activity {
-    static final String UPDATE_URL = "https://raw.githubusercontent.com/kimjonghee-82/photoflix/main/app.html";
-    static final String APK_URL = "https://raw.githubusercontent.com/kimjonghee-82/photoflix/main/release/photoflix.apk";
+    static final String REPO = "kimjonghee-82/photoflix";
+    static final String UPDATE_PATH = "app.html", APK_PATH = "release/photoflix.apk";
+    private static final long CHECK_GAP = 30000;
+    private long checkedAt;
+    private int showing;
     private static MainActivity current;
     private static final int PICK = 1, SAVE = 2;
     private SharedPreferences prefs;
@@ -110,7 +113,6 @@ public class MainActivity extends Activity {
             }
         });
         loadPage();
-        new Thread(new Runnable() { @Override public void run() { checkUpdate(); } }).start();
     }
 
     /** 받아 둔 새 버전이 있으면 그것을, 없거나 지난번에 열리지 않았으면 내장본을 연다. */
@@ -130,6 +132,7 @@ public class MainActivity extends Activity {
                     page = fresh;
                 }
             }
+            showing = version(page);
             web.loadDataWithBaseURL("https://photoflix.invalid/", page, "text/html", "utf-8", null);
         } catch (IOException e) {
             throw new RuntimeException(e);
@@ -142,13 +145,43 @@ public class MainActivity extends Activity {
     }
 
     /** GitHub의 app.html 이 더 새것이면 저장하고 화면에 알린다. 실패하면 조용히 다음 실행 때 다시 한다. */
-    private void checkUpdate() {
+    private void checkUpdate(boolean tell) {
+        String state = "fail";
         try {
-            HttpURLConnection c = (HttpURLConnection) new URL(UPDATE_URL).openConnection();
+            HttpURLConnection c = (HttpURLConnection) new URL(fresh(UPDATE_PATH)).openConnection();
             c.setConnectTimeout(10000);
             c.setReadTimeout(15000);
-            if (c.getResponseCode() == 200) save(text(c.getInputStream()));
+            if (c.getResponseCode() == 200) {
+                save(text(c.getInputStream()));
+                File f = new File(getFilesDir(), "app.html");
+                boolean newer = f.exists() && version(text(new FileInputStream(f))) > showing;
+                state = newer ? "new" : "same";
+                if (newer) runOnUiThread(new Runnable() { @Override public void run() { updated = true; sendShared(); } });
+            }
         } catch (Exception ignored) { }
+        if (tell) tellPage("updateEvent('" + state + "')");
+    }
+
+    /** main 주소는 GitHub 가 몇 분 전 것을 줄 때가 있어, 가장 새 커밋을 물어 그 주소로 받는다. */
+    static String fresh(String path) {
+        String at = "main";
+        try {
+            HttpURLConnection c = (HttpURLConnection) new URL("https://github.com/" + REPO + ".git/info/refs?service=git-upload-pack").openConnection();
+            c.setConnectTimeout(8000);
+            c.setReadTimeout(8000);
+            if (c.getResponseCode() == 200) {
+                Matcher m = Pattern.compile("([0-9a-f]{40}) refs/heads/main\\s").matcher(text(c.getInputStream()));
+                if (m.find()) at = m.group(1);
+            }
+        } catch (Exception ignored) { }
+        return "https://raw.githubusercontent.com/" + REPO + "/" + at + "/" + path;
+    }
+
+    private void startCheck(final boolean tell) {
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (!tell && checkedAt > 0 && now - checkedAt < CHECK_GAP) return;
+        checkedAt = now;
+        new Thread(new Runnable() { @Override public void run() { checkUpdate(tell); } }).start();
     }
 
     boolean save(String page) throws IOException {
@@ -161,7 +194,6 @@ public class MainActivity extends Activity {
         FileOutputStream out = new FileOutputStream(tmp);
         try { out.write(page.getBytes("UTF-8")); } finally { out.close(); }
         if (!tmp.renameTo(f)) return false;
-        runOnUiThread(new Runnable() { @Override public void run() { updated = true; sendShared(); } });
         return true;
     }
 
@@ -193,9 +225,11 @@ public class MainActivity extends Activity {
         } }).start();
     }
 
-    private void tellSaved(final String state) {
+    private void tellSaved(String state) { tellPage("savedEvent('" + state + "')"); }
+
+    private void tellPage(final String js) {
         runOnUiThread(new Runnable() { @Override public void run() {
-            if (ready && !isDestroyed()) web.evaluateJavascript("savedEvent('" + state + "')", null);
+            if (ready && !isDestroyed()) web.evaluateJavascript(js, null);
         } });
     }
 
@@ -230,7 +264,7 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onPause() { super.onPause(); if (!cast.connected()) web.onPause(); cast.stopScan(); }
-    @Override protected void onResume() { super.onResume(); web.onResume(); }
+    @Override protected void onResume() { super.onResume(); web.onResume(); startCheck(false); }
     @Override protected void onDestroy() { if (current == this) current = null; cast.stopScan(); cast.close(); root.removeView(web); web.destroy(); super.onDestroy(); }
 
     static void installEvent(final String message) {
@@ -244,7 +278,7 @@ public class MainActivity extends Activity {
     private void installApp() {
         PackageInstaller.Session session = null;
         try {
-            HttpURLConnection c = (HttpURLConnection) new URL(APK_URL).openConnection();
+            HttpURLConnection c = (HttpURLConnection) new URL(fresh(APK_PATH)).openConnection();
             c.setConnectTimeout(10000);
             c.setReadTimeout(20000);
             if (c.getResponseCode() != 200) throw new IOException("HTTP " + c.getResponseCode());
@@ -278,10 +312,10 @@ public class MainActivity extends Activity {
     static boolean video(URL u) {
         String h = u.getHost();
         return "https".equals(u.getProtocol()) && (h.endsWith(".googlevideo.com") || h.equals("lh3.googleusercontent.com")
-            || h.equals("video-downloads.googleusercontent.com"));
+            || h.equals("video-downloads.googleusercontent.com") || h.equals("api.themoviedb.org") || h.equals("image.tmdb.org"));
     }
 
-    /** 구글 영상 서버의 응답을 화면에 그대로 넘겨준다. 다른 서버 주소는 거부한다. */
+    /** 구글 영상 서버와 영화 정보(TMDB) 서버의 응답을 화면에 그대로 넘겨준다. 다른 서버 주소는 거부한다. */
     static WebResourceResponse relay(String link, String range) {
         int code = 502;
         try {
@@ -396,6 +430,11 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface public void installApp() {
             new Thread(new Runnable() { @Override public void run() { MainActivity.this.installApp(); } }).start();
+        }
+
+        /** 새 화면이 있는지 지금 확인하고 updateEvent 로 알린다. */
+        @JavascriptInterface public void checkNow() {
+            runOnUiThread(new Runnable() { @Override public void run() { startCheck(true); } });
         }
 
         /** 저장할 곳을 고르는 창을 띄우고 text 를 파일로 저장한다. 끝나면 savedEvent 를 부른다. */
