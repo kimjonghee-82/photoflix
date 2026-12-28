@@ -11,30 +11,53 @@ button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0}
 :focus-visible{outline:3px solid #fff;outline-offset:2px}
 [hidden]{display:none!important}
-header{position:absolute;z-index:2;inset:0 0 auto;display:flex;justify-content:space-between;align-items:center;padding:16px var(--pad)}
-.logo{color:var(--red);font-size:26px;font-weight:900;letter-spacing:-1px}
+header{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:14px 12px 10px var(--pad)}
+.logo{display:flex;align-items:center;gap:12px;font-size:25px;font-weight:800;letter-spacing:-.5px;white-space:nowrap}
+.logo svg{width:32px;height:38px;flex:none}
+.ic{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;display:block}
+body{padding-bottom:130px}
+#glow{position:absolute;z-index:-1;inset:0 0 auto;height:min(92vh,760px);overflow:hidden;pointer-events:none}
+#glow i{position:absolute;inset:-60px;background:center/cover;filter:blur(55px) saturate(1.5);opacity:.5}
+#glow:after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(10,10,10,.15),var(--bg) 95%)}
+#chips{display:flex;gap:8px;overflow-x:auto;padding:4px var(--pad) 14px;scrollbar-width:none}#chips::-webkit-scrollbar,.row::-webkit-scrollbar{display:none}
+#chips button{flex:none;padding:12px 17px;border-radius:13px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#ddd;font-weight:700;font-size:15px}
+#chips button[aria-pressed=true]{background:#fff;color:#000;border-color:#fff}
+#nav{position:fixed;z-index:4;left:0;right:0;bottom:max(12px,env(safe-area-inset-bottom));margin:auto;width:min(370px,calc(100% - 28px));display:flex;padding:6px;border-radius:40px;background:rgba(46,46,46,.96);border:1px solid rgba(255,255,255,.14);box-shadow:0 8px 28px rgba(0,0,0,.6)}
+#nav button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 2px 7px;border-radius:32px;background:none;color:#aaa;font-size:11.5px;letter-spacing:-.4px;font-weight:700;white-space:nowrap}
+#nav button[aria-current=page]{background:rgba(255,255,255,.12);color:#fff}
+#nav .face{width:26px;height:26px;border-radius:7px}
+#find{padding:4px var(--pad) 8px}#find input{margin:0;border-radius:10px;background:#2b2b2b;border-color:#444;padding:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;padding:10px var(--pad)}
+#mine{display:flex;flex-direction:column;align-items:center;gap:12px;padding:14px var(--pad) 10px}#mine .face{width:88px;height:88px;border-radius:14px}
+#mine b{font-size:22px}#mine .tools{justify-content:center;margin:0}
+.note{white-space:pre-line;color:var(--dim);line-height:1.7;padding:26px var(--pad);text-align:center;margin:0}
 .btn{background:rgba(70,70,70,.85);padding:10px 18px;border-radius:4px;font-weight:700}
 .btn{white-space:nowrap}#now{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:480px){header .btn,#top .btn{padding:9px 12px;font-size:14px}.logo{font-size:23px}#top{gap:8px;padding:12px}}
 .btn.red{background:var(--red)}.btn.white{background:#fff;color:#000;font-size:18px;padding:12px 28px}
-#hero{position:relative;height:min(68vh,620px);display:flex;align-items:flex-end;padding:0 var(--pad) 56px;background:#222 center/cover}
-#hero:before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,var(--bg),transparent 55%),linear-gradient(90deg,rgba(0,0,0,.7),transparent 70%)}
-#hero>div{position:relative;max-width:640px}
+#hero{position:relative;margin:0 calc(var(--pad) + 2px);height:min(66vh,132vw,620px);min-height:380px;display:flex;align-items:flex-end;border-radius:14px;border:1px solid rgba(255,255,255,.32);background:#222 center/cover;overflow:hidden;box-shadow:0 10px 34px rgba(0,0,0,.5)}
+#hero:before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(8,8,8,.97) 14%,rgba(8,8,8,.6) 38%,transparent 66%);pointer-events:none}
+#heroMore{position:absolute;inset:0;width:100%;background:none;border-radius:14px}
+#hero>div{position:relative;width:100%;padding:0 16px 16px;text-align:center;pointer-events:none}#hero>div button{pointer-events:auto}
+#hero h1{margin:0 0 10px;font-size:clamp(28px,8.5vw,46px);font-weight:900;letter-spacing:-1px;text-shadow:0 2px 12px #000;overflow-wrap:anywhere}
+#hero .btn{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;padding:12px;font-size:17px;border-radius:5px;margin-top:10px}
+#hero .btn:not(.white){background:rgba(80,80,80,.75)}#hero .ic{width:24px;height:24px}
+@media(min-width:700px){#hero{height:min(76vh,560px);min-height:300px}#hero>div{max-width:460px;text-align:left;padding:0 28px 26px}}
 h1{font-size:clamp(28px,5vw,52px);margin:0 0 18px;line-height:1.2}
 h2{font-size:20px;margin:26px var(--pad) 4px}
 .row{display:flex;gap:10px;overflow-x:auto;padding:10px var(--pad);scrollbar-width:thin;scrollbar-color:#444 transparent}
-.card{position:relative;flex:0 0 clamp(200px,23vw,300px);transition:transform .2s}
+.card{position:relative;flex:0 0 clamp(116px,28.5vw,180px);min-width:0;transition:transform .2s}.edit .card{flex-basis:236px}.edit .grid{grid-template-columns:1fr}
+.card .thumb{aspect-ratio:5/7;border-radius:7px}.edit .card .thumb{aspect-ratio:16/9}
+.card .play{position:relative}.card .time{top:6px;bottom:auto}
 .card:hover{transform:scale(1.05);z-index:1}
 .play{display:block;width:100%;padding:0;background:none;text-align:left}
 .thumb{position:relative;display:block;aspect-ratio:16/9;border-radius:5px;overflow:hidden;background:linear-gradient(135deg,#3a1114,#222)}
 .thumb img{width:100%;height:100%;object-fit:cover;display:block}
 .time{position:absolute;right:6px;bottom:8px;background:rgba(0,0,0,.8);font-size:12px;padding:2px 6px;border-radius:3px}
-.bar{position:absolute;left:0;bottom:0;height:4px;background:var(--red)}
-.name{display:block;padding:8px 2px;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tag{position:absolute;left:0;top:8px;background:var(--red);font-size:12px;font-weight:700;padding:3px 8px;border-radius:0 3px 3px 0}
-.set{padding-top:8px}
-.set:before{content:"";position:absolute;left:4%;right:4%;top:2px;height:12px;border-radius:5px 5px 0 0;background:#555}
-#hero .sub{color:#ddd;margin:-8px 0 18px}
+.bar{position:absolute;left:0;bottom:0;z-index:1;height:4px;background:var(--red)}
+.name{position:absolute;left:0;right:0;bottom:0;padding:34px 8px 11px;font-size:14px;font-weight:800;line-height:1.3;border-radius:0 0 7px 7px;background:linear-gradient(transparent,rgba(0,0,0,.88));text-shadow:0 1px 4px #000;overflow-wrap:anywhere}
+.tag{position:absolute;left:0;top:0;background:var(--red);font-size:11px;font-weight:800;padding:4px 7px;border-radius:0 0 6px 0}
+#hero .sub{color:#ccc;margin:0 0 6px;font-size:14.5px}#hero .sub b{color:#fff}
 #detail{position:fixed;inset:0;z-index:5;background:var(--bg);overflow-y:auto}
 #cover{position:relative;height:min(46vh,440px);display:flex;align-items:flex-end;padding:0 var(--pad) 20px;background:#222 center/cover}
 #cover:before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,var(--bg),rgba(0,0,0,.25) 70%,rgba(0,0,0,.5))}
@@ -74,14 +97,23 @@ h2{font-size:20px;margin:26px var(--pad) 4px}
 .cast .on{display:none}.cast.linked svg{fill:#ff3b45}.cast.linked .on{display:block}
 #detail>.cast{position:absolute;z-index:1;top:14px;right:14px}
 header .acts{align-items:center;gap:2px}
-#add{padding:0;width:38px;height:38px;font-size:24px;line-height:1;margin:0 8px 0 4px}
-.face{display:grid;place-items:center;border-radius:6px;font-weight:800;color:#fff;flex:none;width:38px;height:38px;font-size:17px;padding:0}
-#who{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;padding:40px 20px}
-#who h1{margin:0;font-size:clamp(26px,6vw,44px);text-align:center}
-#whos{display:flex;flex-wrap:wrap;justify-content:center;gap:24px}
-#whos button{background:none;padding:0;width:112px;font-size:16px;color:#ddd}
-#whos .face{width:112px;height:112px;font-size:46px;border-radius:8px;margin-bottom:10px}
+.favb{display:inline-flex;align-items:center;gap:6px}.favb .ic{width:20px;height:20px}
+.head{width:42px;height:44px;padding:8px;background:none;flex:none}
+.face{position:relative;display:block;border-radius:8px;flex:none;width:40px;height:40px;overflow:hidden}
+.face svg{display:block;width:100%;height:100%}.face .l{fill:none;stroke:#fff;stroke-width:5.5;stroke-linecap:round;stroke-linejoin:round}.face .lk{position:absolute;left:9%;bottom:8%;width:20%;height:20%;stroke:#fff;stroke-width:2.2}
+#who{position:fixed;inset:0;z-index:20;overflow:auto;display:flex;flex-direction:column;background:linear-gradient(#3a1c30,#26120c 24%,#000 48%)}
+#whoTop{flex:1 0 auto;min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;padding:34px 20px 10px}
+#whoTop svg{width:112px;height:132px}#whoTop .brand{color:var(--red);font-weight:900;font-size:20px;letter-spacing:-.5px}
+#who h1{margin:0;font-size:clamp(20px,5.2vw,30px);text-align:center;font-weight:800}
+#who p{margin:0 0 12px;text-align:center;color:#aaa;font-size:15px}
+#whoLow{position:relative;flex:none;padding:0 20px 34px}
+#whoLow:before{content:"";position:absolute;z-index:-1;left:0;right:0;top:64px;bottom:0;background:#1b1b1b;border-radius:50% 50% 0 0/26px 26px 0 0}
+#whos{display:grid;grid-template-columns:repeat(3,1fr);justify-items:center;gap:22px 14px;max-width:400px;margin:auto}
+#whos button{background:none;padding:0;width:min(84px,24vw);font-size:15px;font-weight:700;color:#fff;overflow-wrap:anywhere}
+#whos .face{width:min(84px,24vw);height:min(84px,24vw);border-radius:13px;margin-bottom:9px;box-shadow:0 4px 12px rgba(0,0,0,.45)}
+#whos .plus{display:grid;place-items:center;background:#343434}#whos .plus svg{width:32px;height:32px}
 #whos button:hover .face,#whos button:focus-visible .face{outline:3px solid #fff}
+@media(max-height:520px){#who{flex-direction:row}#who>div{margin-block:auto!important}#whoTop{min-height:0}#whoTop svg{width:70px;height:84px}#whoLow{flex:1;padding-top:20px}#whoLow:before{display:none}}
 .seg{display:flex;gap:6px;margin:0 0 16px}.seg button{flex:1;padding:11px 4px;border-radius:4px;background:#444;font-size:14px;font-weight:700;white-space:nowrap}
 .seg button[aria-pressed=true]{background:#fff;color:#000}
 .lab{color:var(--dim);font-size:14px;margin:0 0 6px}
@@ -100,9 +132,9 @@ fieldset small{color:var(--dim);display:block;line-height:1.5}
 #tv{position:fixed;z-index:12;inset:auto 0 0;margin:auto;max-width:520px;max-height:90%;overflow:auto;background:#1f1f1f;padding:20px;border-radius:12px 12px 0 0}
 #tv h2{margin:0 0 6px}#tv p{color:var(--dim);font-size:14px;margin:0 0 12px;line-height:1.5}
 #tvs .btn{display:block;width:100%;text-align:left;margin-bottom:8px;padding:14px}
-#bar{position:fixed;z-index:8;left:0;right:0;bottom:0;display:flex;gap:10px;align-items:center;background:#2a2a2a;padding:10px 16px;border-top:2px solid var(--red)}
+#bar{position:fixed;z-index:8;left:12px;right:12px;bottom:92px;border-radius:10px;display:flex;gap:10px;align-items:center;background:#2a2a2a;padding:10px 16px;border-top:2px solid var(--red)}
 #bar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#update{position:fixed;z-index:25;left:16px;right:16px;bottom:16px;margin:auto;max-width:460px;display:flex;gap:10px;align-items:center;justify-content:space-between;background:#333;padding:12px 16px;border-radius:8px}
+#update{position:fixed;z-index:25;left:16px;right:16px;top:14px;margin:0 auto;max-width:460px;display:flex;gap:10px;align-items:center;justify-content:space-between;background:#333;box-shadow:0 6px 24px rgba(0,0,0,.6);padding:12px 16px;border-radius:8px}
 #msg{position:absolute;inset:40% 20px auto;text-align:center;font-size:18px;line-height:1.6;white-space:pre-line;pointer-events:none}
 dialog{background:#1f1f1f;color:#fff;border:0;border-radius:8px;padding:26px;width:min(460px,92vw)}
 dialog::backdrop{background:rgba(0,0,0,.75)}
@@ -115,17 +147,23 @@ input,textarea{display:block;width:100%;margin-top:6px;background:#333;border:1p
 </style>
 </head>
 <body>
-<header><span class="logo">포토플릭스</span>
-<span class="acts"><button class="cast" aria-label="TV로 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 18v3h3c0-1.66-1.34-3-3-3zm0-4v2c2.76 0 5 2.24 5 5h2c0-3.87-3.13-7-7-7zm0-4v2c4.97 0 9 4.03 9 9h2c0-6.08-4.93-11-11-11zm20-7H3c-1.1 0-2 .9-2 2v3h2V5h18v14h-7v2h7c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/><path class="on" d="M19 7H5v1.63c3.96 1.28 7.09 4.41 8.37 8.37H19V7z"/></svg></button><button class="gear" id="settings" aria-label="설정"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg></button><button class="btn red" id="add" aria-label="영상 추가">+</button><button class="face" id="meBtn" aria-label="프로필 바꾸기"></button></span></header>
-<section id="hero" hidden><div><h1 id="heroTitle"></h1><p class="sub" id="heroSub"></p><button class="btn white" id="heroPlay">▶ 재생</button> <button class="btn" id="heroMore">회차 보기</button></div></section>
+<div id="glow"><i id="glowIn"></i></div>
+<header><span class="logo"><svg viewBox="0 0 32 38" aria-hidden="true"><rect x="7" y="1" width="24" height="29" rx="5" fill="#7d0a10"/><rect x="1" y="7" width="25" height="30" rx="5" fill="#e50914"/><path d="M10 15.5v13l10.500-6.500z" fill="#fff"/></svg><span id="title">홈</span></span>
+<span class="acts"><button class="cast" aria-label="TV로 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 18v3h3c0-1.66-1.34-3-3-3zm0-4v2c2.76 0 5 2.24 5 5h2c0-3.87-3.13-7-7-7zm0-4v2c4.97 0 9 4.03 9 9h2c0-6.08-4.93-11-11-11zm20-7H3c-1.1 0-2 .9-2 2v3h2V5h18v14h-7v2h7c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/><path class="on" d="M19 7H5v1.63c3.96 1.28 7.09 4.41 8.37 8.37H19V7z"/></svg></button><button class="head" id="add" aria-label="영상 추가"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></button><button class="gear" id="settings" aria-label="설정"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg></button></span></header>
+<nav id="chips" aria-label="분류"></nav>
+<div id="find" hidden><input id="q" type="search" placeholder="제목, 시리즈, 분류 검색" aria-label="검색" autocomplete="off"></div>
+<section id="mine" hidden><span id="mineFace"></span><b id="mineName"></b><div class="tools"><button class="btn" id="meBtn">프로필 바꾸기</button><button class="btn" id="mineSet">설정</button></div></section>
+<section id="hero" hidden><button id="heroMore"></button><div><h1 id="heroTitle"></h1><p class="sub" id="heroSub"></p><button class="btn white" id="heroPlay"></button><button class="btn" id="heroFav"></button></div></section>
 <main id="rows"></main>
 <p id="empty">불러오는 중…</p>
+
+<nav id="nav" aria-label="메뉴"><button data-tab="home"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 19zM10 16h4"/></svg>홈</button><button data-tab="fav"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.500h12a1 1 0 0 1 1 1V21l-7-4.500L5 21V4.500a1 1 0 0 1 1-1z"/></svg>찜한 영상</button><button data-tab="find"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21"/></svg>검색</button><button data-tab="my"><span id="navFace"></span>나의 포토플릭스</button></nav>
 
 <section id="detail" role="dialog" aria-labelledby="dTitle" hidden>
   <button class="btn" id="shut">← 홈</button><button class="cast" aria-label="TV로 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 18v3h3c0-1.66-1.34-3-3-3zm0-4v2c2.76 0 5 2.24 5 5h2c0-3.87-3.13-7-7-7zm0-4v2c4.97 0 9 4.03 9 9h2c0-6.08-4.93-11-11-11zm20-7H3c-1.1 0-2 .9-2 2v3h2V5h18v14h-7v2h7c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/><path class="on" d="M19 7H5v1.63c3.96 1.28 7.09 4.41 8.37 8.37H19V7z"/></svg></button>
   <div id="cover"><h1 id="dTitle"></h1></div>
   <div id="info"><p class="sub" id="dSub"></p><button class="btn white" id="go"></button>
-    <div class="tools"><button class="btn" id="addEp">+ 새 영상</button><button class="btn" id="mixEp">+ 있는 영상 넣기</button><button class="btn" id="dManage"></button><button class="btn" id="dEdit">시리즈 이름·공개 범위</button></div>
+    <div class="tools"><button class="btn" id="dFav"></button><button class="btn" id="addEp">+ 새 영상</button><button class="btn" id="mixEp">+ 있는 영상 넣기</button><button class="btn" id="dManage"></button><button class="btn" id="dEdit">시리즈 이름·공개 범위</button></div>
     <h2>회차</h2><ol id="eps"></ol></div>
 </section>
 
@@ -136,7 +174,7 @@ input,textarea{display:block;width:100%;margin-top:6px;background:#333;border:1p
   <div id="msg" role="status"></div>
   <div id="mid"><button id="rew" aria-label="10초 뒤로">⟲<br>10초</button><button id="pp" aria-label="재생/일시정지">▶</button><button id="fwd" aria-label="10초 앞으로">⟳<br>10초</button></div>
   <div id="low"><input type="range" id="seek" min="0" max="1000" value="0" aria-label="재생 위치">
-    <div id="ctl"><span id="clock">0:00 / 0:00</span><button class="btn" id="fs">전체 화면</button></div></div>
+    <div id="ctl"><span id="clock">0:00 / 0:00</span><button class="btn" id="pFav"></button><button class="btn" id="fs">전체 화면</button></div></div>
   <div id="sub" hidden><p class="lab">화질</p><div class="seg q"></div><p class="lab">재생 속도</p><div class="seg" id="rates"></div><h2>자막</h2><p id="subInfo" role="status"></p>
     <div class="tools"><button class="btn red" id="subPick">자막 파일 불러오기</button><button class="btn" id="subOn"></button></div>
     <div class="tools"><input type="text" id="subText" maxlength="200" aria-label="자막 내용" placeholder="지금 장면에 넣을 자막"><button class="btn" id="subAdd">넣기</button></div>
@@ -163,7 +201,7 @@ input,textarea{display:block;width:100%;margin-top:6px;background:#333;border:1p
   <div class="acts"><button type="button" class="btn" id="cancel">취소</button><button class="btn red" id="save">추가</button></div>
 </form></dialog>
 
-<section id="who" role="dialog" aria-labelledby="whoTitle"><h1 id="whoTitle">누가 볼까요?</h1><div id="whos"></div><button class="btn" id="whoEdit">프로필 관리</button></section>
+<section id="who" role="dialog" aria-labelledby="whoTitle"><div id="whoTop"><span class="brand">포토플릭스</span><svg viewBox="0 0 112 132" aria-hidden="true"><defs><linearGradient id="sg1" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#6b2a9e"/><stop offset=".5" stop-color="#d81f5c"/><stop offset="1" stop-color="#ff5a2a"/></linearGradient><linearGradient id="sg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb3c8"/><stop offset="1" stop-color="#c74be0"/></linearGradient></defs><path d="M56 3c15 11 32 16 51 17v45c0 31-21 52-51 64C26 117 5 96 5 65V20C24 19 41 14 56 3z" fill="url(#sg2)"/><path d="M56 14c13 9 27 13 42 14v37c0 26-17 43-42 54-25-11-42-28-42-54V28c15-1 29-5 42-14z" fill="url(#sg1)"/><g id="sLock" fill="none" stroke="#fff" stroke-width="3.500" stroke-linejoin="round" stroke-linecap="round"><rect x="40" y="58" width="32" height="25" rx="3"/><path d="M46 58v-6a10 10 0 0 1 20 0v6M56 67v7"/></g><path id="sPlay" d="M46 48v34l28-17z" fill="#fff"/></svg><h1 id="whoTitle"></h1></div><div id="whoLow"><p>프로필을 선택하세요</p><div id="whos"></div></div></section>
 
 <dialog id="setDlg"><h2>설정</h2><p class="lab">화질</p><div class="seg q"></div><p class="lab" id="qNote"></p>
   <button class="btn wide" id="manage" aria-pressed="false"></button><button class="btn wide" id="setMix">있는 영상으로 새 시리즈 만들기</button><button class="btn wide" id="setPro">프로필 관리</button><button class="btn wide" id="setWho">프로필 바꾸기</button>
@@ -203,7 +241,13 @@ const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); retu
 
 /* 프로필. 'me'(나)가 주인: 모든 영상을 보고, 영상과 프로필을 관리한다.
    비밀번호는 이 앱 안에서 가려 주는 용도이며 영상 자체를 암호화하지는 않는다. */
-const COLORS = ['#e50914', '#2f80ed', '#27935a', '#b7791f', '#8e44ad', '#0e8f9c', '#c2477f'];
+const COLORS = [['#c80812', '#ff4a50'], ['#0a63d8', '#4aa3ff'], ['#0c7a48', '#3fca84'], ['#d99a00', '#f6cf4d'], ['#6b2fa0', '#b06be0'], ['#0b6f7c', '#3cc3cf'], ['#b8326a', '#f77fae']];
+const ICON = {
+  play: '<path d="M7 4.500v15l12.500-7.500z" fill="currentColor"/>', plus: '<path d="M12 4v16M4 12h16"/>', check: '<path d="M4.500 12.500l5 5 10-11"/>',
+  lock: '<rect x="5" y="10" width="14" height="10.500" rx="1.500"/><path d="M8 10V7.500a4 4 0 0 1 8 0V10M12 14v2.500"/>', pen: '<path d="M4 20l1-4.500L16.500 4a1.700 1.700 0 0 1 2.400 0L20 5.100a1.700 1.700 0 0 1 0 2.400L8.500 19zM14.500 6l3.500 3.500"/>'
+};
+const icon = (name, cls) => { const s = el('span'); s.innerHTML = '<svg class="ic ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true">' + ICON[name] + '</svg>'; return s.firstChild; };
+const label = (b, name, text) => { b.textContent = ''; b.append(icon(name), text); };
 let profiles = read('pf_profiles', [{ id: 'me', name: '나', color: 0 }, { id: 'guest', name: '게스트', color: 1 }]);
 let me = null; // 지금 보고 있는 프로필
 const owner = () => !!me && me.id === 'me';
@@ -211,7 +255,7 @@ const canSee = v => owner() || !!me && (v.allow || []).some(x => x === '*' || x 
 const mine = k => me.id === 'me' ? k : k + '_' + me.id;
 
 // 이어보기 위치, 다 본 회차, 시리즈별 마지막 회차 (프로필마다 따로)
-let pos = {}, seen = {}, last = {};
+let pos = {}, seen = {}, last = {}, fav = [];
 const savePos = () => write(mine('pf_pos'), pos);
 const saveSeen = () => { write(mine('pf_seen'), seen); write(mine('pf_last'), last); };
 
@@ -227,15 +271,32 @@ const same = (a, b) => !!a && !!b && a.id === b.id && a.series === b.series;
 const unique = list => { const ids = new Set(); return list.filter(v => !ids.has(v.id) && ids.add(v.id)); };
 const placesOf = v => videos.filter(x => x.id === v.id).map(x => x.series || '');
 
+// 찜: 시리즈는 's:이름', 단독 영상은 'v:id'
+const favKey = v => v.series ? 's:' + v.series : 'v:' + v.id;
+const isFav = v => fav.includes(favKey(v));
+function toggleFav(v) {
+  const k = favKey(v); fav = isFav(v) ? fav.filter(x => x !== k) : [k, ...fav];
+  write(mine('pf_fav'), fav); render();
+}
+function renameFav(from, to) { // 시리즈 이름이 바뀌면 모든 프로필의 찜과 보던 회차도 따라간다
+  profiles.forEach(p => {
+    const tail = p.id === 'me' ? '' : '_' + p.id, f = read('pf_fav' + tail, []), l = read('pf_last' + tail, {});
+    write('pf_fav' + tail, f.map(k => k === 's:' + from ? 's:' + to : k));
+    if (from !== to && l[from]) { l[to] = l[from]; delete l[from]; write('pf_last' + tail, l); }
+  });
+  fav = read(mine('pf_fav'), []); last = read(mine('pf_last'), {});
+}
+function favButton(b, v, text) { label(b, isFav(v) ? 'check' : 'plus', text); b.classList.add('favb'); b.setAttribute('aria-pressed', isFav(v)); b.onclick = () => { toggleFav(v); favButton(b, v, text); }; }
+
 function whoSees(v) {
   const a = v.allow || [];
   if (a.includes('*')) return '모두';
   const names = profiles.filter(p => a.includes(p.id)).map(p => p.name);
   return names.length ? '나, ' + names.join(', ') : '나만';
 }
-function thumb(v) {
+function thumb(v, tall) {
   const t = el('span', 'thumb'), img = el('img');
-  img.alt = ''; img.loading = 'lazy'; img.src = v.src + '=w600-h338-c'; img.onerror = () => img.remove();
+  img.alt = ''; img.loading = 'lazy'; img.src = v.src + (tall ? '=w400-h560-c' : '=w600-h338-c'); img.onerror = () => img.remove();
   t.append(img);
   if (v.ms) t.append(el('span', 'time', clock(v.ms)));
   const p = pos[v.id], w = p ? Math.min(100, p.t / p.d * 100) : seen[v.id] ? 100 : 0;
@@ -244,7 +305,7 @@ function thumb(v) {
 }
 function card(v, single) {
   const eps = v.series && !single ? episodes(v.series) : null;
-  const c = el('div', eps ? 'card set' : 'card'), b = el('button', 'play'), t = thumb(eps ? eps[0] : v);
+  const c = el('div', eps ? 'card set' : 'card'), b = el('button', 'play'), t = thumb(eps ? eps[0] : v, !managing);
   if (eps) {
     t.querySelectorAll('.time,.bar').forEach(e => e.remove());
     t.append(el('span', 'tag', '시리즈'), el('span', 'time', eps.length + '화'));
@@ -272,31 +333,72 @@ function tools(v) {
   return d;
 }
 
+let tab = 'home', filter = ''; // filter: '' 전체, 'series', 'single', 'c:분류'
+const TITLES = { home: '홈', fav: '찜한 영상', find: '검색', my: '나의 포토플릭스' };
+function go(name) { tab = name; filter = ''; render(); scrollTo(0, 0); if (name === 'find') $('q').focus(); }
+document.querySelectorAll('#nav button').forEach(b => { b.onclick = () => go(b.dataset.tab); });
+$('q').oninput = () => render();
+$('mineSet').onclick = () => $('settings').click();
+
 function render() {
   const rows = $('rows'); rows.textContent = '';
-  $('empty').hidden = !!videos.length; $('hero').hidden = !videos.length;
-  $('empty').textContent = '아직 영상이 없습니다. 오른쪽 위 빨간 + 를 눌러 공유링크를 넣어 주세요.';
+  document.body.classList.toggle('edit', managing);
+  $('title').textContent = TITLES[tab];
+  document.querySelectorAll('#nav button').forEach(b => { if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  $('find').hidden = tab !== 'find'; $('mine').hidden = tab !== 'my';
+  $('empty').hidden = !!videos.length || tab !== 'home';
+  $('empty').textContent = '아직 영상이 없습니다. 오른쪽 위 + 를 눌러 공유링크를 넣어 주세요.';
   // 홈에는 시리즈마다 카드 하나만 보인다
   const names = new Set(), items = videos.filter(v => !v.series || !names.has(v.series) && names.add(v.series));
-  if (items.length) {
-    const top = items[0], eps = top.series && episodes(top.series), first = eps ? eps[0] : top;
-    $('hero').style.backgroundImage = 'url("' + first.src + '=w1920-h1080")';
-    $('heroTitle').textContent = top.series || top.title;
-    $('heroSub').hidden = $('heroMore').hidden = !eps;
-    if (eps) $('heroSub').textContent = '시리즈 · 총 ' + eps.length + '화';
-    $('heroPlay').onclick = () => open(eps ? upNext(eps) : top);
-    setTimeout(() => warm(eps ? upNext(eps) : top), 600);
-    $('heroMore').onclick = () => showSeries(top.series);
-  }
-  const row = (name, cards) => { const r = el('div', 'row'); r.append(...cards); rows.append(el('h2', '', name), r); };
-  const using = new Set(), going = unique(videos.filter(v => pos[v.id])
-    .sort((a, b) => ((pos[b.id].s || '') === (b.series || '')) - ((pos[a.id].s || '') === (a.series || '')))) // 마지막에 보던 시리즈로 이어지게
-   .sort((a, b) => pos[b.id].at - pos[a.id].at)
-    .filter(v => !v.series || !using.has(v.series) && using.add(v.series));
-  if (going.length) row('시청 중인 영상', going.map(v => card(v, true)));
   const groups = new Map();
   items.forEach(v => groups.set(v.category, (groups.get(v.category) || []).concat(v)));
-  groups.forEach((list, name) => row(name, list.map(v => card(v))));
+
+  // 위쪽 분류 단추
+  const chips = [['series', '시리즈', items.some(v => v.series)], ['single', '단독 영상', items.some(v => !v.series)], ...[...groups.keys()].map(c => ['c:' + c, c, true])].filter(c => c[2]);
+  if (filter && !chips.some(c => c[0] === filter)) filter = '';
+  $('chips').hidden = tab !== 'home' || !items.length; const left = $('chips').scrollLeft; $('chips').textContent = '';
+  [['', '전체'], ...chips].forEach(([k, name]) => { const b = el('button', '', name); b.setAttribute('aria-pressed', filter === k); b.onclick = () => { filter = filter === k ? '' : k; render(); }; $('chips').append(b); });
+  $('chips').scrollLeft = left;
+  const fits = v => !filter || (filter === 'series' ? !!v.series : filter === 'single' ? !v.series : 'c:' + v.category === filter);
+
+  const top = items.find(fits);
+  $('hero').hidden = tab !== 'home' || !top; $('glowIn').style.backgroundImage = '';
+  if (top) {
+    const eps = top.series && episodes(top.series), first = eps ? eps[0] : top;
+    $('glowIn').style.backgroundImage = 'url("' + first.src + '=w64-h64")';
+    $('hero').style.backgroundImage = 'url("' + first.src + '=w1400-h1400")';
+    $('heroTitle').textContent = top.series || top.title;
+    $('heroSub').textContent = ''; $('heroSub').append(el('b', '', eps ? '시리즈' : '영상'), ' • ' + top.category + ' • ' + (eps ? '총 ' + eps.length + '화' : top.ms ? clock(top.ms) : ''));
+    label($('heroPlay'), 'play', eps ? '시리즈 재생' : '재생');
+    $('heroPlay').onclick = () => open(eps ? upNext(eps) : top);
+    favButton($('heroFav'), top, '내가 찜한 리스트');
+    $('heroMore').setAttribute('aria-label', eps ? top.series + ' 회차 보기' : top.title + ' 재생');
+    $('heroMore').onclick = () => eps ? showSeries(top.series) : open(top);
+    if (tab === 'home') setTimeout(() => warm(eps ? upNext(eps) : top), 600);
+  }
+  const row = (name, cards) => { const r = el('div', 'row'); r.append(...cards); rows.append(el('h2', '', name), r); };
+  const grid = list => { const g = el('div', 'grid'); g.append(...list); rows.append(g); };
+  const note = text => rows.append(el('p', 'note', text));
+  const using = new Set(), going = unique(videos.filter(v => pos[v.id])
+    .sort((a, b) => ((pos[b.id].s || '') === (b.series || '')) - ((pos[a.id].s || '') === (a.series || '')))) // 마지막에 보던 시리즈로 이어지게
+    .sort((a, b) => pos[b.id].at - pos[a.id].at)
+    .filter(v => !v.series || !using.has(v.series) && using.add(v.series));
+  const watching = () => { if (going.length) row(me.name + ' 님이 시청 중인 콘텐츠', going.map(v => card(v, true))); };
+  const favs = fav.map(k => items.find(v => favKey(v) === k)).filter(Boolean);
+  if (tab === 'home') {
+    if (!filter) { watching(); if (favs.length) row('내가 찜한 리스트', favs.map(v => card(v))); }
+    groups.forEach((list, name) => { const l = list.filter(fits); if (l.length) row(name, l.map(v => card(v))); });
+  } else if (tab === 'fav') {
+    if (favs.length) grid(favs.map(v => card(v))); else note('아직 찜한 영상이 없어요.\n메인 화면이나 영상에서 + 찜을 눌러 보세요.');
+  } else if (tab === 'find') {
+    const word = $('q').value.trim().toLowerCase().replace(/\s+/g, ''), has = s => (s || '').toLowerCase().replace(/\s+/g, '').includes(word);
+    const hits = !word ? items : items.filter(v => has(v.series || v.title) || has(v.category)).concat(videos.filter(v => v.series && v.title && has(v.title)).map(v => ({ ...v, one: true })));
+    if (hits.length) grid(hits.map(v => card(v, v.one))); else note(word ? '"' + $('q').value.trim() + '" 검색 결과가 없어요.' : '볼 수 있는 영상이 아직 없어요.');
+  } else {
+    $('mineFace').textContent = ''; $('mineFace').append(face(me)); $('mineName').textContent = me.name;
+    watching(); if (favs.length) row('내가 찜한 리스트', favs.map(v => card(v)));
+    if (!going.length && !favs.length) note('보던 영상과 찜한 영상이 여기에 모여요.');
+  }
   const fill = (id, list) => { $(id).textContent = ''; list.forEach(x => { const o = el('option'); o.value = x; $(id).append(o); }); };
   fill('cats', groups.keys()); fill('names', names);
   $('manage').textContent = managing ? '✓ 영상 편집 끝내기' : '영상 편집 (이름, 순서, 공개 범위, 삭제)';
@@ -320,6 +422,7 @@ function renderSeries() {
   $('go').textContent = '▶ ' + up.no + '화 ' + (begun && pos[up.id] ? '이어보기' : '재생');
   $('go').onclick = () => open(up);
   warm(up);
+  favButton($('dFav'), eps[0], '찜');
   $('dEdit').hidden = !managing;
   $('eps').textContent = '';
   eps.forEach((v, i) => {
@@ -443,6 +546,7 @@ function open(v) {
   resumeAt = pos[v.id] ? pos[v.id].t : 0;
   $('now').textContent = fullName(v); $('next').hidden = !nextOf(v);
   if (v.series) { last[v.series] = v.id; saveSeen(); }
+  favButton($('pFav'), v, '찜');
   $('player').hidden = false; document.body.style.overflow = 'hidden';
   loadSub(); $('sub').hidden = $('tv').hidden = true;
   tryPlay(); wake();
@@ -867,7 +971,21 @@ $('setPro').onclick = () => { $('setDlg').close(); manageProfiles(); };
 $('setWho').onclick = $('meBtn').onclick = () => { $('setDlg').close(); pickProfile(); };
 $('ver').textContent = '화면 버전 ' + (window.PF_VERSION || '') + (window.PhotoflixNative && PhotoflixNative.appVersion ? ' · 앱 ' + PhotoflixNative.appVersion() : '');
 
-function face(p, tag) { const f = el(tag || 'span', 'face', [...p.name][0]); f.style.background = COLORS[p.color % COLORS.length]; return f; }
+const LOOKS = [ // 프로필 얼굴: 색 순서에 맞춰 표정이 바뀐다
+  '<circle cx="30" cy="40" r="6"/><circle cx="70" cy="40" r="6"/><path d="M30 60q20 22 40 0" class="l"/>',
+  '<circle cx="30" cy="40" r="6"/><path d="M61 41q9-9 18 0" class="l"/><path d="M32 60q18 18 36 0" class="l"/>',
+  '<circle cx="30" cy="42" r="6"/><circle cx="70" cy="42" r="6"/><path d="M34 58h32q-3 19-16 19t-16-19z"/>',
+  '<path d="M21 43q9-10 18 0M61 43q9-10 18 0M32 60q18 18 36 0" class="l"/>',
+  '<circle cx="30" cy="40" r="11" class="l"/><circle cx="70" cy="40" r="11" class="l"/><path d="M41 40h18M36 65q14 10 28 0" class="l"/>',
+  '<circle cx="30" cy="42" r="6"/><circle cx="70" cy="42" r="6"/><circle cx="50" cy="65" r="7"/>',
+  '<circle cx="30" cy="40" r="6"/><circle cx="70" cy="40" r="6"/><path d="M34 62q8 9 16 0q8 9 16 0" class="l"/>'];
+let faces = 0;
+function face(p, lock) {
+  const f = el('span', 'face'), c = COLORS[p.color % COLORS.length], id = 'fc' + ++faces;
+  f.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2=".3" y2="1"><stop offset=".3" stop-color="' + c[0] + '"/><stop offset="1" stop-color="' + c[1] + '"/></linearGradient></defs><rect width="100" height="100" fill="url(#' + id + ')"/><g fill="#fff">' + LOOKS[p.color % LOOKS.length] + '</g></svg>';
+  if (lock && p.pin) f.append(icon('lock', 'lk'));
+  return f;
+}
 function pickProfile() { // 여기서부터는 다시 골라야(비밀번호 포함) 들어갈 수 있다
   if (me) {
     if (tv && cur) castStop();
@@ -875,16 +993,22 @@ function pickProfile() { // 여기서부터는 다시 골라야(비밀번호 포
     hideSeries(); me = null; managing = false; videos = []; $('rows').textContent = ''; $('hero').hidden = true;
   }
   $('whos').textContent = '';
-  profiles.forEach(p => { const b = el('button'); b.append(face(p), (p.pin ? '🔒 ' : '') + p.name); b.onclick = async () => { if (await askPin(p)) enter(p); }; $('whos').append(b); });
+  profiles.forEach(p => { const b = el('button'); b.append(face(p, true), p.name); if (p.pin) b.setAttribute('aria-label', p.name + ', 잠김'); b.onclick = async () => { if (await askPin(p)) enter(p); }; $('whos').append(b); });
+  const extra = (name, text, id, fn) => { const b = el('button'), f = el('span', 'face plus'); f.append(icon(name)); b.id = id; b.append(f, text); b.onclick = async () => { if (await askPin(profiles[0])) fn(); }; $('whos').append(b); };
+  extra('plus', '추가', 'whoAdd', () => editProfile(null)); extra('pen', '변경', 'whoEdit', manageProfiles);
+  const locked = profiles.some(p => p.pin);
+  $('whoTitle').textContent = locked ? '프로필 잠금 기능이 켜져 있습니다' : '누가 볼까요?';
+  $('sLock').style.display = locked ? '' : 'none'; $('sPlay').style.display = locked ? 'none' : '';
+  document.body.style.overflow = 'hidden';
   $('who').hidden = false;
 }
 async function enter(p) {
   me = p;
   pos = read(mine('pf_pos'), {}); seen = read(mine('pf_seen'), {}); last = read(mine('pf_last'), {});
-  const f = face(p); $('meBtn').textContent = f.textContent; $('meBtn').style.background = f.style.background;
-  $('meBtn').setAttribute('aria-label', p.name + ' · 프로필 바꾸기');
+  fav = read(mine('pf_fav'), []); tab = 'home'; filter = ''; $('q').value = '';
+  $('navFace').textContent = ''; $('navFace').append(face(p));
   await load();
-  $('who').hidden = true; scrollTo(0, 0);
+  $('who').hidden = true; document.body.style.overflow = ''; scrollTo(0, 0);
   if (sharedLink) { const t = sharedLink; sharedLink = ''; addShared(t); }
 }
 let sharedLink = '';
@@ -919,7 +1043,6 @@ function askPin(p) {
   });
 }
 $('pinShut').onclick = () => $('pinDlg').close();
-$('whoEdit').onclick = async () => { if (await askPin(profiles[0])) manageProfiles(); };
 function manageProfiles() {
   $('pros').textContent = '';
   profiles.forEach(p => {
@@ -942,9 +1065,9 @@ function editProfile(p) {
 $('one').lock.onchange = () => { $('onePin').hidden = !$('one').lock.checked; };
 $('oneShut').onclick = () => $('oneDlg').close();
 function saveProfiles() {
-  write('pf_profiles', profiles); manageProfiles();
+  write('pf_profiles', profiles); if ($('proDlg').open) manageProfiles();
   if (!$('who').hidden) pickProfile();
-  if (me) { me = profiles.find(p => p.id === me.id) || null; if (!me) pickProfile(); else { $('meBtn').textContent = [...me.name][0]; render(); } }
+  if (me) { me = profiles.find(p => p.id === me.id) || null; if (!me) pickProfile(); else render(); }
 }
 $('one').onsubmit = e => {
   e.preventDefault();
@@ -961,7 +1084,7 @@ $('one').onsubmit = e => {
 };
 $('oneDel').onclick = () => {
   if (!confirm('"' + editing.name + '" 프로필을 지울까요?\n시청 기록도 지워집니다. 영상은 그대로 있습니다.')) return;
-  ['pf_pos_', 'pf_seen_', 'pf_last_'].forEach(k => localStorage.removeItem(k + editing.id));
+  ['pf_pos_', 'pf_seen_', 'pf_last_', 'pf_fav_'].forEach(k => localStorage.removeItem(k + editing.id));
   profiles = profiles.filter(p => p !== editing); $('oneDlg').close(); saveProfiles();
 };
 $('form').onsubmit = async e => {
@@ -985,7 +1108,7 @@ $('form').onsubmit = async e => {
     } else if (mode === 'edit') await call('editVideo', target.id, title, cat, series, allow, target.series || '');
     else {
       await call('editSeries', target.series, series, cat, allow);
-      if (last[target.series]) { last[series] = last[target.series]; if (series !== target.series) delete last[target.series]; saveSeen(); }
+      renameFav(target.series, series);
       shown = series;
     }
     if (mode === 'add') write('pf_allow', allow);
