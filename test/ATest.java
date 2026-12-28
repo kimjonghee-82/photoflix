@@ -18,13 +18,13 @@ public class ATest{
  static String shown(MainActivity a){android.view.ViewGroup r=(android.view.ViewGroup)((android.view.ViewGroup)a.findViewById(android.R.id.content)).getChildAt(0);return Shadows.shadowOf((android.webkit.WebView)r.getChildAt(0)).getLastLoadDataWithBaseURL().data;}
  static MainActivity start(){return Robolectric.buildActivity(MainActivity.class).setup().get();}
  @Test public void update()throws Exception{
-  MainActivity a=start();assertEquals(23,MainActivity.version(shown(a)));assertEquals("[]",a.new Bridge().seed().trim());
+  MainActivity a=start();assertEquals(24,MainActivity.version(shown(a)));assertEquals("[]",a.new Bridge().seed().trim());
   assertFalse(a.save("<html>404"));assertFalse(a.save("<!DOCTYPE html>old<!--photoflix:3-->"));assertFalse(a.save("<!DOCTYPE html>cut off"));
-  assertTrue(a.save("<!DOCTYPE html>new<!--photoflix:24-->\n"));
+  assertTrue(a.save("<!DOCTYPE html>new<!--photoflix:25-->\n"));
   a.new Bridge().apply();Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();assertTrue(shown(a).contains("new"));a.new Bridge().ok();
   assertTrue(shown(start()).contains("new"));
-  a=start();assertTrue(a.save("<!DOCTYPE html>broken<!--photoflix:25-->"));
-  assertTrue(shown(start()).contains("broken"));/* ok() 없음 */ a=start();assertEquals(23,MainActivity.version(shown(a)));assertFalse(a.save("<!DOCTYPE html>broken<!--photoflix:25-->"));assertTrue(a.save("<!DOCTYPE html>fixed<!--photoflix:26-->"));
+  a=start();assertTrue(a.save("<!DOCTYPE html>broken<!--photoflix:26-->"));
+  assertTrue(shown(start()).contains("broken"));/* ok() 없음 */ a=start();assertEquals(24,MainActivity.version(shown(a)));assertFalse(a.save("<!DOCTYPE html>broken<!--photoflix:26-->"));assertTrue(a.save("<!DOCTYPE html>fixed<!--photoflix:27-->"));
  }
  @Test public void relay()throws Exception{
   String page=start().new Bridge().fetch("https://photos.app.goo.gl/SHARE_LINK");java.util.regex.Matcher m=java.util.regex.Pattern.compile("https://lh3\\.googleusercontent\\.com/pw/[\\w-]+").matcher(page);assertTrue(m.find());
@@ -34,8 +34,18 @@ public class ATest{
   r=MainActivity.relay(m.group()+"=m37","bytes=100-199");assertEquals(206,r.getStatusCode());assertTrue(r.getResponseHeaders().get("Content-Range").startsWith("bytes 100-199/"));r.getData().close();
   assertEquals(403,MainActivity.relay("https://example.com/",null).getStatusCode());assertEquals(403,MainActivity.relay("https://evilgooglevideo.com/",null).getStatusCode());assertEquals(502,MainActivity.relay(null,null).getStatusCode());assertEquals(404,MainActivity.relay(m.group()+"=m59",null).getStatusCode());
  }
+ static String js(MainActivity a)throws Exception{for(int k=0;k<50;k++){Thread.sleep(20);Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();String x=wv(a).getLastEvaluatedJavascript();if(x!=null&&x.startsWith("savedEvent"))return x;}return null;}
+ static org.robolectric.shadows.ShadowWebView wv(MainActivity a){return Shadows.shadowOf((android.webkit.WebView)((android.view.ViewGroup)((android.view.ViewGroup)a.findViewById(android.R.id.content)).getChildAt(0)).getChildAt(0));}
+ @Test public void backup()throws Exception{
+  String body="{\"한글\":\""+new String(new char[300000]).replace("\0","가")+"\"}";
+  for(int mode=0;mode<3;mode++){MainActivity a=start();wv(a).getWebViewClient().onPageFinished(null,"x");a.new Bridge().saveFile("포토플릭스-백업.json",body);Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+   android.content.Intent i=Shadows.shadowOf(a).getNextStartedActivityForResult().intent;assertEquals("android.intent.action.CREATE_DOCUMENT",i.getAction());assertEquals("포토플릭스-백업.json",i.getStringExtra(android.content.Intent.EXTRA_TITLE));
+   android.net.Uri u=android.net.Uri.parse("content://t/"+mode);java.io.ByteArrayOutputStream o=new java.io.ByteArrayOutputStream();if(mode==0)Shadows.shadowOf(a.getContentResolver()).registerOutputStream(u,o);if(mode==2)Shadows.shadowOf(a.getContentResolver()).registerOutputStreamSupplier(u,()->{throw new RuntimeException("full");});
+   a.onActivityResult(2,mode==1?0:-1,mode==1?null:new android.content.Intent().setData(u));
+   assertEquals("savedEvent('"+new String[]{"ok","no","fail"}[mode]+"')",js(a));if(mode==0)assertEquals(body,o.toString("UTF-8"));assertFalse(new java.io.File(a.getCacheDir(),"backup.json").exists());}
+ }
  @Test public void install()throws Exception{
-  MainActivity a=start();assertEquals(7,a.new Bridge().appVersion());
+  MainActivity a=start();assertEquals(8,a.new Bridge().appVersion());
   android.content.Intent ask=new android.content.Intent("ask");android.content.Intent i=new android.content.Intent().putExtra(android.content.pm.PackageInstaller.EXTRA_STATUS,-1).putExtra(android.content.Intent.EXTRA_INTENT,ask);
   new InstallReceiver().onReceive(a,i);assertEquals("ask",Shadows.shadowOf(RuntimeEnvironment.getApplication()).getNextStartedActivity().getAction());
   boolean live=Boolean.getBoolean("live");if(!live)return;

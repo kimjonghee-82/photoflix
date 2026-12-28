@@ -39,7 +39,7 @@ public class MainActivity extends Activity {
     static final String UPDATE_URL = "https://raw.githubusercontent.com/kimjonghee-82/photoflix/main/app.html";
     static final String APK_URL = "https://raw.githubusercontent.com/kimjonghee-82/photoflix/main/release/photoflix.apk";
     private static MainActivity current;
-    private static final int PICK = 1;
+    private static final int PICK = 1, SAVE = 2;
     private SharedPreferences prefs;
     private ValueCallback<Uri[]> picker;
     private WebView web;
@@ -166,10 +166,37 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onActivityResult(int code, int result, Intent data) {
+        if (code == SAVE) { writeBackup(result == RESULT_OK && data != null ? data.getData() : null); return; }
         if (code != PICK || picker == null) return;
         Uri u = result == RESULT_OK && data != null ? data.getData() : null;
         picker.onReceiveValue(u == null ? null : new Uri[] { u });
         picker = null;
+    }
+
+    /** 고른 자리에 백업을 쓰고 화면에 결과를 알린다. 내용은 캐시 파일에 두어 고르는 동안 앱이 정리돼도 남는다. */
+    private void writeBackup(final Uri to) {
+        new Thread(new Runnable() { @Override public void run() {
+            File f = new File(getCacheDir(), "backup.json");
+            String state = "no";
+            if (to != null) try {
+                java.io.OutputStream out = getContentResolver().openOutputStream(to, "wt");
+                InputStream in = new FileInputStream(f);
+                try {
+                    byte[] buf = new byte[16384];
+                    int n;
+                    while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                } finally { in.close(); out.close(); }
+                state = "ok";
+            } catch (Exception e) { state = "fail"; }
+            f.delete();
+            tellSaved(state);
+        } }).start();
+    }
+
+    private void tellSaved(final String state) {
+        runOnUiThread(new Runnable() { @Override public void run() {
+            if (ready && !isDestroyed()) web.evaluateJavascript("savedEvent('" + state + "')", null);
+        } });
     }
 
     private void leaveFull() {
@@ -369,6 +396,20 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface public void installApp() {
             new Thread(new Runnable() { @Override public void run() { MainActivity.this.installApp(); } }).start();
+        }
+
+        /** 저장할 곳을 고르는 창을 띄우고 text 를 파일로 저장한다. 끝나면 savedEvent 를 부른다. */
+        @JavascriptInterface public void saveFile(final String name, String text) {
+            try {
+                FileOutputStream out = new FileOutputStream(new File(getCacheDir(), "backup.json"));
+                try { out.write(text.getBytes("UTF-8")); } finally { out.close(); }
+            } catch (IOException e) { tellSaved("fail"); return; }
+            runOnUiThread(new Runnable() { @Override public void run() {
+                try {
+                    startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                        .setType("application/json").putExtra(Intent.EXTRA_TITLE, name), SAVE);
+                } catch (android.content.ActivityNotFoundException e) { tellSaved("fail"); }
+            } });
         }
 
         /** 이 앱이 /p?u= 중계를 지원한다는 표시 */

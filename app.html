@@ -135,6 +135,9 @@ label.chk{display:flex;align-items:center;gap:10px;margin:0;padding:7px 0;color:
 .ticks{display:flex;flex-wrap:wrap;gap:0 18px}.ticks:empty{display:none}
 .addrow{display:flex;gap:8px;margin-bottom:14px}.addrow input{margin:0;flex:1;min-width:0}.addrow .btn{flex:none}
 .lrow{display:flex;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid #383838}.lrow span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.lrow .btn{padding:9px 11px;font-size:14px}.grip{width:34px;height:42px;padding:9px 5px;margin-left:-5px;background:none;color:#aaa;touch-action:none;flex:none;cursor:grab}.grip .ic{width:24px;height:24px}
+.pinned{position:absolute;right:6px;top:32px;width:24px;height:24px;padding:4px;border-radius:50%;background:rgba(0,0,0,.75);color:#fff}.pinned .ic{width:16px;height:16px;display:block}
+.more{display:flex;width:100%;align-items:baseline;gap:8px;background:none;text-align:left;font:inherit;color:inherit;padding:0}.more small{font-size:13px;font-weight:700;color:var(--dim)}
+.tools2{display:flex;gap:8px;padding:4px var(--pad) 6px;overflow-x:auto}.tools2 button{flex:none;padding:8px 13px;border-radius:99px;background:#2b2b2b;color:#ddd;font-size:13px;font-weight:700}.tools2 button[aria-pressed=true]{background:#fff;color:#000}
 .fillTile{flex:0 0 clamp(116px,28.5vw,180px);aspect-ratio:5/7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:8px;border-radius:7px;background:rgba(255,255,255,.05);border:1px dashed #666;color:#bbb;font-size:14px;font-weight:700}
 #chips .new{background:none;border-style:dashed}
 .center{display:block;margin:14px auto 0}
@@ -165,7 +168,7 @@ input,textarea{display:block;width:100%;margin-top:6px;background:#333;border:1p
 </style>
 <title>포토플릭스</title><meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
-window.PF_VERSION = 23;
+window.PF_VERSION = 24;
 const store_ = (() => {
   let d = JSON.parse(localStorage.getItem('pf_videos') || 'null');
   const save = () => localStorage.setItem('pf_videos', JSON.stringify(d));
@@ -535,13 +538,13 @@ window.google = { script: { run: { withSuccessHandler: ok => ({ withFailureHandl
 <section id="who" role="dialog" aria-labelledby="whoTitle"><div id="whoTop"><svg viewBox="0 0 112 132" aria-hidden="true"><defs><linearGradient id="sg1" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#6b2a9e"/><stop offset=".5" stop-color="#d81f5c"/><stop offset="1" stop-color="#ff5a2a"/></linearGradient><linearGradient id="sg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb3c8"/><stop offset="1" stop-color="#c74be0"/></linearGradient></defs><path d="M56 3c15 11 32 16 51 17v45c0 31-21 52-51 64C26 117 5 96 5 65V20C24 19 41 14 56 3z" fill="url(#sg2)"/><path d="M56 14c13 9 27 13 42 14v37c0 26-17 43-42 54-25-11-42-28-42-54V28c15-1 29-5 42-14z" fill="url(#sg1)"/><g id="sLock" fill="none" stroke="#fff" stroke-width="3.500" stroke-linejoin="round" stroke-linecap="round"><rect x="40" y="58" width="32" height="25" rx="3"/><path d="M46 58v-6a10 10 0 0 1 20 0v6M56 67v7"/></g><path id="sPlay" d="M46 48v34l28-17z" fill="#fff"/></svg><h1 id="whoTitle"></h1></div><div id="whoLow"><p>프로필을 선택하세요</p><div id="whos"></div></div></section>
 
 <dialog id="setDlg"><h2>설정</h2><p class="lab">화질</p><div class="seg q"></div><p class="lab" id="qNote"></p>
-  <button class="btn wide" id="setMix">있는 영상으로 새 시리즈 만들기</button><button class="btn wide" id="setAuto"></button><button class="btn wide" id="setPro">프로필 관리</button><button class="btn wide" id="setWho">프로필 바꾸기</button>
+  <button class="btn wide" id="setMix">있는 영상으로 새 시리즈 만들기</button><button class="btn wide" id="setAuto"></button><button class="btn wide" id="setSave">백업하기</button><button class="btn wide" id="setLoad">백업에서 되돌리기</button><p class="lab" id="saveNote"></p><button class="btn wide" id="setPro">프로필 관리</button><button class="btn wide" id="setWho">프로필 바꾸기</button>
   <p class="lab" id="ver"></p><div class="acts"><button class="btn white" id="setShut">닫기</button></div></dialog>
 
 <dialog id="menuDlg"><h2 id="menuTitle"></h2><p class="lab" id="menuSub"></p><div id="menuList"></div><div class="acts"><button class="btn" id="menuShut">닫기</button></div></dialog>
 
 <dialog id="pickDlg"><h2 id="pickTitle"></h2><p class="lab" id="pickInfo" role="status"></p><div id="picks"></div><div class="acts"><button class="btn" id="pickMore">다른 장면 보기</button><button class="btn" id="pickShut">닫기</button></div></dialog>
-<input type="file" id="picFile" accept="image/*" hidden>
+<input type="file" id="picFile" accept="image/*" hidden><input type="file" id="backFile" hidden>
 <dialog id="inDlg"><form id="in"><h2>재생목록에 넣기</h2><p class="lab" id="inName"></p><div class="listbox" id="inList"></div>
   <label>새 목록 만들기<input name="name" maxlength="20" placeholder="예: 영화, 드라마" autocomplete="off"></label>
   <div class="acts"><button type="button" class="btn" id="inShut">취소</button><button class="btn red">저장</button></div></form></dialog>
@@ -588,6 +591,7 @@ const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); retu
    비밀번호는 이 앱 안에서 가려 주는 용도이며 영상 자체를 암호화하지는 않는다. */
 const COLORS = [['#c80812', '#ff4a50'], ['#0a63d8', '#4aa3ff'], ['#0c7a48', '#3fca84'], ['#d99a00', '#f6cf4d'], ['#6b2fa0', '#b06be0'], ['#0b6f7c', '#3cc3cf'], ['#b8326a', '#f77fae']];
 const ICON = {
+  pin: '<path d="M9 4h6l-1 6 3 3v2H7v-2l3-3zM12 15v6"/>',
   grip: '<path d="M4 8h16M4 12h16M4 16h16"/>',
   play: '<path d="M7 4.500v15l12.500-7.500z" fill="currentColor"/>', plus: '<path d="M12 4v16M4 12h16"/>', check: '<path d="M4.500 12.500l5 5 10-11"/>',
   lock: '<rect x="5" y="10" width="14" height="10.500" rx="1.500"/><path d="M8 10V7.500a4 4 0 0 1 8 0V10M12 14v2.500"/>'
@@ -683,6 +687,7 @@ function renameLast(from, to) { // 시리즈 이름이 바뀌면 모든 프로�
   if (from === to) return;
   if (inList['s:' + from]) { setLists('s:' + to, [...(inList['s:' + to] || []), ...inList['s:' + from]]); delete inList['s:' + from]; saveLists(); }
   if (read('pf_pin', '') === 's:' + from) write('pf_pin', 's:' + to);
+  if (front.includes('s:' + from)) { front = [...new Set(front.map(k => k === 's:' + from ? 's:' + to : k))]; write('pf_front', front); }
   profiles.forEach(p => {
     const k = 'pf_last' + (p.id === 'me' ? '' : '_' + p.id), l = read(k, {});
     if (l[from]) { l[to] = l[from]; delete l[from]; write(k, l); }
@@ -712,6 +717,7 @@ function card(v, single) {
     t.querySelectorAll('.time,.bar').forEach(e => e.remove());
     t.append(el('span', 'tag', '시리즈'), el('span', 'time', eps.length + '화'));
   }
+  if (owner() && (eps || !v.series) && front.includes(keyOf(v))) { const p = el('span', 'pinned'); p.append(icon('pin')); p.title = '맨 앞에 고정됨'; t.append(p); }
   b.append(t, el('span', 'name', eps ? v.series : fullName(v)));
   b.onclick = () => eps ? showSeries(v.series) : open(v);
   c.append(b);
@@ -786,13 +792,13 @@ function seriesMenu(name) {
     ['새 영상 추가', () => { form('add', v); $('fLists').hidden = true; }],
     ['있는 영상 넣기', () => mixVideos(name)],
     ['재생목록에 넣기', () => putInLists(v)],
-    pinItem(v),
+    frontItem(v), pinItem(v),
     ['썸네일 바꾸기', () => picMenu(name, 's:' + name, upNext(episodes(name)))],
     ['이름·줄거리·공개 범위', () => form('series', v)]]);
 }
 function videoMenu(v) {
   const name = fullName(v), items = [['다른 시리즈에도 넣기', () => putVideo(v)], ['썸네일 바꾸기', () => picMenu(name, v.id, v)], ['제목·줄거리·공개 범위', () => form('edit', v)]];
-  if (!v.series) items.push(['재생목록에 넣기', () => putInLists(v)], pinItem(v));
+  if (!v.series) items.push(['재생목록에 넣기', () => putInLists(v)], frontItem(v), pinItem(v));
   if (v.series) items.push(['이 시리즈에서 빼기', async () => {
     const left = placesOf(v).length > 1;
     if (!confirm('"' + name + '" 을(를) 이 시리즈에서만 뺄까요?\n' + (left ? '다른 곳에서는 그대로 볼 수 있습니다.' : '영상은 홈에 단독 영상으로 남습니다.'))) return;
@@ -807,7 +813,11 @@ function videoMenu(v) {
 
 let tab = 'home', filter = ''; // filter: '' 전체, 'series', 'single', 'c:분류'
 const TITLES = { home: '홈', find: '검색', my: '나의 포토플릭스' };
-function go(name) { tab = name; filter = ''; render(); scrollTo(0, 0); if (name === 'find') $('q').focus(); }
+const FEW = 10; // 메인의 한 줄에 보일 개수
+let backY = -1, order = read('pf_sort', 'new'), fresh = false; // backY: 모두 보기를 누른 자리, fresh: 안 본 것만
+const untouched = v => (v.series ? episodes(v.series) : [v]).every(x => !seen[x.id] && !pos[x.id]);
+function showAll(k) { backY = scrollY; filter = k; fresh = false; render(); scrollTo(0, 0); }
+function go(name) { const y = name === 'home' && tab === 'home' && filter && backY > 0 ? backY : 0; backY = -1; tab = name; filter = ''; fresh = false; render(); scrollTo(0, y); if (name === 'find') $('q').focus(); }
 document.querySelectorAll('#nav button').forEach(b => { b.onclick = () => go(b.dataset.tab); });
 $('q').oninput = () => render();
 $('mineSet').onclick = () => $('settings').click();
@@ -822,9 +832,16 @@ function mainOf(list) {
   list.forEach(v => { const k = keyOf(v); if (!(k in luck)) luck[k] = roll(k); });
   return list.reduce((a, b) => luck[keyOf(b)] < luck[keyOf(a)] ? b : a);
 }
+/* 줄 맨 앞에 고정: 들어 있는 모든 줄에서 앞에 나온다. 나중에 고정한 것이 더 앞 */
+let front = read('pf_front', []);
+const frontFirst = list => { const at = v => { const i = front.indexOf(keyOf(v)); return i < 0 ? front.length : i; }; return list.slice().sort((a, b) => at(a) - at(b)); };
+function frontItem(v) {
+  const k = keyOf(v), on = front.includes(k);
+  return [on ? '줄 맨 앞 고정 풀기' : '줄 맨 앞에 고정', () => { front = front.filter(x => x !== k); if (!on) front.unshift(k); write('pf_front', front); render(); hint(on ? '고정을 풀었어요.' : '✓ 줄 맨 앞에 고정했어요.', 2500); }];
+}
 function pinItem(v) {
   const on = read('pf_pin', '') === keyOf(v);
-  return [on ? '메인 고정 풀기' : '메인에 고정', () => { write('pf_pin', on ? '' : keyOf(v)); render(); hint(on ? '이제 열 때마다 바뀌어요.' : '✓ 메인에 고정했어요.', 2500); }];
+  return [on ? '맨 위 큰 화면 고정 풀기' : '맨 위 큰 화면에 고정', () => { write('pf_pin', on ? '' : keyOf(v)); render(); hint(on ? '이제 열 때마다 바뀌어요.' : '✓ 큰 화면에 고정했어요.', 2500); }];
 }
 
 function render() {
@@ -838,16 +855,17 @@ function render() {
   const names = new Set(), items = videos.filter(v => !v.series || !names.has(v.series) && names.add(v.series));
   // 위쪽 재생목록 단추
   const chips = [['series', '시리즈', items.some(v => v.series)], ['single', '단독 영상', items.some(v => !v.series)], ...lists.map(n => ['l:' + n, n, owner() || items.some(v => listsOf(v).includes(n))])].filter(c => c[2]);
-  if (filter && !chips.some(c => c[0] === filter)) filter = '';
+  if (filter && filter !== 'rest' && !chips.some(c => c[0] === filter)) filter = '';
+  if (!filter) backY = -1;
   $('chips').hidden = tab !== 'home' || !items.length; const left = $('chips').scrollLeft; $('chips').textContent = '';
-  [['', '전체'], ...chips].forEach(([k, name]) => { const b = el('button', '', name); b.setAttribute('aria-pressed', filter === k); b.onclick = () => { filter = filter === k ? '' : k; render(); }; $('chips').append(b); });
+  [['', '전체'], ...chips].forEach(([k, name]) => { const b = el('button', '', name); b.setAttribute('aria-pressed', filter === k); b.onclick = () => { filter = filter === k ? '' : k; backY = -1; fresh = false; render(); }; $('chips').append(b); });
   if (owner()) { const b = el('button', 'new', '+ 목록'); b.setAttribute('aria-label', '재생목록 관리'); b.onclick = manageLists; $('chips').append(b); }
   $('chips').scrollLeft = left;
-  const fits = v => !filter || (filter === 'series' ? !!v.series : filter === 'single' ? !v.series : listsOf(v).includes(filter.slice(2)));
+  const fits = v => !filter || (filter === 'series' ? !!v.series : filter === 'single' ? !v.series : filter === 'rest' ? !listsOf(v).length : listsOf(v).includes(filter.slice(2)));
 
   const top = mainOf(items.filter(fits));
   if (top && !filter && tab === 'home') write(mine('pf_hero'), keyOf(top));
-  $('hero').hidden = tab !== 'home' || !top; $('glowIn').style.backgroundImage = '';
+  $('hero').hidden = tab !== 'home' || !top || backY >= 0; $('glowIn').style.backgroundImage = '';
   if (top) {
     const eps = top.series && episodes(top.series), first = eps ? eps[0] : top, art = eps ? coverOf : picOf, plot = eps ? seriesPlot(top.series) : top.plot;
     $('heroPlot').textContent = plot || ''; $('heroPlot').hidden = !plot;
@@ -864,28 +882,46 @@ function render() {
     if (tab === 'home') setTimeout(() => warm(eps ? upNext(eps) : top), 600);
   }
   const row = (name, cards) => { const r = el('div', 'row'); r.append(...cards); rows.append(el('h2', '', name), r); };
+  const part = (name, list, k, extra) => { // 앞의 몇 편만 보이고, 더 있으면 모두 보기
+    const all = frontFirst(list), cards = all.slice(0, FEW).map(v => card(v)).concat(extra || []);
+    if (!cards.length) return;
+    if (all.length <= FEW) return row(name, cards);
+    const b = el('button', 'fillTile', '모두 보기'), t = el('button', 'more', name); b.append(el('small', '', all.length + '편')); t.append(el('small', '', '모두 보기 ›'));
+    b.setAttribute('aria-label', name + ' ' + all.length + '편 모두 보기'); t.setAttribute('aria-label', name + ', 모두 보기'); b.onclick = t.onclick = () => showAll(k);
+    row('', [...cards, b]); rows.querySelector('h2:last-of-type').append(t);
+  };
   const grid = list => { const g = el('div', 'grid'); g.append(...list); rows.append(g); };
   const note = text => rows.append(el('p', 'note', text));
   const using = new Set(), going = unique(videos.filter(v => pos[v.id])
     .sort((a, b) => ((pos[b.id].s || '') === (b.series || '')) - ((pos[a.id].s || '') === (a.series || '')))) // 마지막에 보던 시리즈로 이어지게
     .sort((a, b) => pos[b.id].at - pos[a.id].at)
     .filter(v => !v.series || !using.has(v.series) && using.add(v.series));
-  const watching = () => { if (going.length) row(me.name + ' 님이 시청 중인 콘텐츠', going.map(v => card(v, true))); };
+  const watching = n => { if (going.length) row(me.name + ' 님이 시청 중인 콘텐츠', going.slice(0, n).map(v => card(v, true))); };
   if (tab === 'home') {
-    if (!filter) watching();
+    if (!filter) watching(FEW);
     if (filter) {
-      const l = items.filter(fits), name = filter.slice(2);
-      if (l.length) { rows.append(el('h2', '', (filter === 'series' ? '시리즈' : filter === 'single' ? '단독 영상' : name) + ' ' + l.length + '개')); grid(l.map(v => card(v))); }
+      const all = items.filter(fits), name = filter === 'series' ? '시리즈' : filter === 'single' ? '단독 영상' : filter === 'rest' ? (all.length === items.length ? '내 영상' : '그 밖의 영상') : filter.slice(2);
+      let l = fresh ? all.filter(untouched) : all;
+      l = order === 'abc' ? l.slice().sort((a, b) => (a.series || a.title).localeCompare(b.series || b.title, 'ko', { numeric: true })) : frontFirst(l);
+      if (all.length) {
+        rows.append(el('h2', '', name + ' ' + l.length + '개'));
+        if (all.length > 1) {
+          const t = el('div', 'tools2'), b = (text, on, fn) => { const x = el('button', '', text); x.setAttribute('aria-pressed', on); x.onclick = () => { fn(); render(); }; t.append(x); };
+          b('최근 추가순', order !== 'abc', () => write('pf_sort', order = 'new')); b('가나다순', order === 'abc', () => write('pf_sort', order = 'abc')); b('안 본 것만', fresh, () => { fresh = !fresh; });
+          rows.append(t);
+        }
+        if (l.length) grid(l.map(v => card(v))); else note('안 본 영상이 없어요.');
+      }
       else note('"' + name + '" 목록이 비어 있어요.');
-      if (filter[1] === ':' && owner()) { const b = el('button', 'btn center', '이 목록에 넣을 영상 고르기'); b.onclick = () => fillList(name); rows.append(b); }
+      if (filter.startsWith('l:') && owner()) { const b = el('button', 'btn center', '이 목록에 넣을 영상 고르기'); b.onclick = () => fillList(name); rows.append(b); }
     } else {
       lists.forEach(n => {
-        const l = items.filter(v => listsOf(v).includes(n)), cards = l.map(v => card(v));
+        const l = items.filter(v => listsOf(v).includes(n)), cards = [];
         if (owner() && !l.length) { const b = el('button', 'fillTile'); b.append(icon('plus'), '영상 넣기'); b.setAttribute('aria-label', n + ' 목록에 영상 넣기'); b.onclick = () => fillList(n); cards.push(b); }
-        if (cards.length) row(n, cards);
+        part(n, l, 'l:' + n, cards);
       });
       const rest = items.filter(v => !listsOf(v).length);
-      if (rest.length) row(rest.length === items.length ? '내 영상' : '그 밖의 영상', rest.map(v => card(v)));
+      part(rest.length === items.length ? '내 영상' : '그 밖의 영상', rest, 'rest');
     }
   } else if (tab === 'find') {
     const word = $('q').value.trim().toLowerCase().replace(/\s+/g, ''), has = s => (s || '').toLowerCase().replace(/\s+/g, '').includes(word);
@@ -897,7 +933,7 @@ function render() {
   }
   const fill = (id, list) => { $(id).textContent = ''; list.forEach(x => { const o = el('option'); o.value = x; $(id).append(o); }); };
   fill('names', names);
-  ['add', 'dAdd', 'hint', 'setMix', 'setPro', 'setAuto'].forEach(id => { $(id).hidden = !owner(); });
+  ['add', 'dAdd', 'hint', 'setMix', 'setPro', 'setAuto', 'setSave', 'setLoad', 'saveNote'].forEach(id => { $(id).hidden = !owner(); });
   if (!proxy) $('setAuto').hidden = true;
   if (!videos.length && !owner()) $('empty').textContent = '이 프로필로 볼 수 있는 영상이 아직 없습니다.';
   renderSeries();
@@ -1695,9 +1731,74 @@ $('cancel').onclick = () => $('dlg').close();
 $('menuShut').onclick = () => $('menuDlg').close();
 $('menuDlg').onclick = e => { if (e.target === $('menuDlg')) $('menuDlg').close(); };
 $('dAdd').onclick = () => seriesMenu(shown);
-$('settings').onclick = () => { drawQuality(); $('setDlg').showModal(); };
+$('settings').onclick = () => { drawSave(); drawQuality(); $('setDlg').showModal(); };
 $('pickShut').onclick = () => $('pickDlg').close();
 $('pickDlg').onclose = () => { if (choosing) { choosing.off = true; if (choosing.now) choosing.now(); if (choosing.free) choosing.free(); choosing = null; } setTimeout(autoPics, 1500); };
+/* 백업: 정리한 내용(제목, 시리즈, 목록, 줄거리, 자막, 프로필, 본 위치)과 직접 고른 썸네일을 파일 하나로.
+   자동 썸네일('a:')은 다시 만들 수 있어 넣지 않는다. 영상 자체는 구글포토에 있다. */
+const NOBACK = ['pf_autotry', 'pf_speed', 'pf_backup'];
+const toText = blob => new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = () => no(new Error('썸네일을 읽지 못했어요.')); f.readAsDataURL(blob); });
+function toBlob(text) {
+  const m = /^data:(image\/[\w.+-]+);base64,(.*)$/.exec(text); if (!m) throw new Error('bad picture');
+  return new Blob([Uint8Array.from(atob(m[2]), c => c.charCodeAt(0))], { type: m[1] });
+}
+async function makeBackup() {
+  const data = {}, found = [], out = {};
+  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('pf_') && !NOBACK.includes(k)) data[k] = localStorage.getItem(k); }
+  await picDb(s => { s.openCursor().onsuccess = e => { const c = e.target.result; if (c) { if (!String(c.key).startsWith('a:')) found.push([c.key, c.value]); c.continue(); } }; });
+  for (const [k, b] of found) out[k] = await toText(b);
+  return JSON.stringify({ app: 'photoflix', backup: 1, at: Date.now(), count: Object.keys(JSON.parse(data.pf_videos || '{}')).length, data, pics: out });
+}
+function readBackup(text) { // 모두 살펴본 뒤에만 되돌리기를 시작한다
+  try {
+    const b = JSON.parse(text);
+    if (b.app !== 'photoflix' || b.backup !== 1) throw 0;
+    const data = Object.entries(b.data).filter(([k]) => k.startsWith('pf_') && !NOBACK.includes(k));
+    data.forEach(([k, v]) => { if (typeof v !== 'string') throw 0; JSON.parse(v); });
+    const list = Object.values(JSON.parse(b.data.pf_videos)).map(v => JSON.parse(v));
+    if (list.some(v => !v.id || !v.link)) throw 0;
+    return { at: b.at, count: list.length, data, pics: Object.entries(b.pics || {}).map(([k, v]) => [k, toBlob(v)]) };
+  } catch (e) { throw new Error('포토플릭스 백업 파일이 아니거나 파일이 손상됐어요. 지금 목록은 그대로 있습니다.'); }
+}
+async function restore(b) {
+  const keys = () => Object.keys(localStorage).filter(k => k.startsWith('pf_') && k !== 'pf_speed'), old = keys().map(k => [k, localStorage.getItem(k)]);
+  const put = list => { keys().forEach(k => localStorage.removeItem(k)); list.forEach(([k, v]) => localStorage.setItem(k, v)); };
+  try {
+    put([...b.data, ['pf_backup', JSON.stringify({ at: b.at, n: b.count })]]);
+    await picDb(s => { s.openCursor().onsuccess = e => { const c = e.target.result; if (c) { if (!String(c.key).startsWith('a:')) c.delete(); c.continue(); } else b.pics.forEach(([k, v]) => s.put(v, k)); }; });
+  } catch (e) { put(old); throw new Error('되돌리지 못했어요. 저장 공간을 확인해 주세요. 지금 목록은 그대로 있습니다.'); }
+}
+const dayOf = at => { const d = new Date(at); return d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일'; };
+function drawSave() {
+  const b = read('pf_backup', null), more = b ? unique(videos).filter(v => v.added > b.at).length : 0;
+  $('saveNote').textContent = b ? '마지막 백업: ' + dayOf(b.at) + (more ? ' · 그 뒤로 ' + more + '개 추가' : '') : '아직 백업한 적이 없어요. 앱을 지우면 정리한 목록이 사라집니다.';
+}
+let saving = null;
+$('setSave').onclick = async () => {
+  if (!(window.PhotoflixNative && PhotoflixNative.saveFile)) return alert('백업하려면 새 앱(8.0)이 필요해요. 앱을 닫았다가 다시 열어 "업데이트"를 눌러 주세요.');
+  $('setSave').disabled = true; $('setSave').textContent = '백업 만드는 중…';
+  try {
+    const text = await makeBackup(), d = new Date(), two = n => String(n).padStart(2, '0');
+    saving = { at: Date.now(), n: JSON.parse(text).count };
+    PhotoflixNative.saveFile('포토플릭스-백업-' + d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) + '.json', text);
+  } catch (e) { alert('백업하지 못했어요. ' + errText(e)); }
+  $('setSave').disabled = false; $('setSave').textContent = '백업하기';
+};
+function savedEvent(state) { // 앱이 부른다: 'ok' 저장됨, 'no' 취소, 'fail' 실패
+  if (state === 'ok') { write('pf_backup', saving || { at: Date.now() }); drawSave(); alert('✓ 백업 파일을 저장했어요.'); }
+  else if (state === 'fail') alert('백업 파일을 저장하지 못했어요. 다른 곳을 골라 다시 해 주세요.');
+  saving = null;
+}
+$('setLoad').onclick = () => $('backFile').click();
+$('backFile').onchange = async () => {
+  const f = $('backFile').files[0]; $('backFile').value = '';
+  if (!f) return;
+  try {
+    const b = readBackup(await f.text()), n = unique(videos).length;
+    if (!confirm(dayOf(b.at) + ' 백업 (영상 ' + b.count + '개)으로 되돌릴까요?' + (n ? '\n지금 앱에 있는 영상 ' + n + '개와 목록은 백업 내용으로 바뀝니다.' : ''))) return;
+    await restore(b); PhotoflixNative.apply();
+  } catch (e) { alert(errText(e)); }
+};
 const drawAuto = () => { $('setAuto').textContent = '30초 장면으로 썸네일 자동 만들기: ' + (auto ? '켜짐' : '꺼짐'); $('setAuto').setAttribute('aria-pressed', auto); };
 $('setAuto').onclick = () => { auto = !auto; write('pf_auto', auto ? 'on' : 'off'); drawAuto(); render(); autoPics(); };
 drawAuto();
@@ -1907,4 +2008,4 @@ function fromShare(text) { addShared(text); }
 </script>
 </body>
 </html>
-<!--photoflix:23-->
+<!--photoflix:24-->
