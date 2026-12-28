@@ -47,7 +47,8 @@ h1{font-size:clamp(28px,5vw,52px);margin:0 0 18px;line-height:1.2}
 h2{font-size:20px;margin:26px var(--pad) 4px}
 .row{display:flex;gap:10px;overflow-x:auto;padding:10px var(--pad);scrollbar-width:thin;scrollbar-color:#444 transparent}
 .card{position:relative;flex:0 0 clamp(116px,28.5vw,180px);min-width:0;transition:transform .2s}
-.card .thumb{aspect-ratio:5/7;border-radius:7px}
+.card.poster .name{padding:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);right:auto}
+.card .thumb{aspect-ratio:2/3;border-radius:7px}
 .card .play{position:relative}.card .time{top:6px;bottom:auto}
 .card:hover{transform:scale(1.05);z-index:1}
 .play{display:block;width:100%;padding:0;background:none;text-align:left}
@@ -145,7 +146,7 @@ label.chk{display:flex;align-items:center;gap:10px;margin:0;padding:7px 0;color:
 .hit small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:var(--dim);font-size:13px;margin-top:3px}.hit input{width:22px;height:22px;margin:0;accent-color:var(--red);flex:none;align-self:center}
 .poster{display:flex;gap:14px;margin:0 0 12px}#infoPic{width:96px}.poster b{display:block;margin:0 0 10px;font-size:17px;line-height:1.35}#infoEps select{width:100%;padding:10px;margin-top:6px;border-radius:4px;background:#333;color:#fff;border:1px solid #666;font:inherit}
 .tools2{display:flex;gap:8px;padding:4px var(--pad) 6px;overflow-x:auto}.tools2 button{flex:none;padding:8px 13px;border-radius:99px;background:#2b2b2b;color:#ddd;font-size:13px;font-weight:700}.tools2 button[aria-pressed=true]{background:#fff;color:#000}
-.fillTile{flex:0 0 clamp(116px,28.5vw,180px);aspect-ratio:5/7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:8px;border-radius:7px;background:rgba(255,255,255,.05);border:1px dashed #666;color:#bbb;font-size:14px;font-weight:700}
+.fillTile{flex:0 0 clamp(116px,28.5vw,180px);aspect-ratio:2/3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:8px;border-radius:7px;background:rgba(255,255,255,.05);border:1px dashed #666;color:#bbb;font-size:14px;font-weight:700}
 #chips .new{background:none;border-style:dashed}
 .center{display:block;margin:14px auto 0}
 fieldset small{color:var(--dim);display:block;line-height:1.5}
@@ -432,6 +433,8 @@ function card(v, single, move) { // move(카드): 끌어서 옮길 수 있는 �
     t.querySelectorAll('.time,.bar').forEach(e => e.remove());
     t.append(el('span', 'tag', '시리즈'));
   }
+  // 직접 넣은 그림이 영화 포스터 비율(2:3)이면 제목이 그림에 있으므로 글자를 숨긴다 (읽어 주기용으로는 남긴다)
+  if (pics.has(eps ? 's:' + v.series : v.id)) t.querySelector('img').addEventListener('load', e => { const r = e.target.naturalWidth / e.target.naturalHeight; c.classList.toggle('poster', r > .64 && r < .7); });
   b.append(t, el('span', 'name', eps ? v.series : fullName(v)));
   b.onclick = () => eps ? showSeries(v.series) : open(v);
   c.append(b);
