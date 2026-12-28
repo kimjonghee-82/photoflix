@@ -136,7 +136,7 @@ label.chk{display:flex;align-items:center;gap:10px;margin:0;padding:7px 0;color:
 .addrow{display:flex;gap:8px;margin-bottom:14px}.addrow input{margin:0;flex:1;min-width:0}.addrow .btn{flex:none}
 .lrow{display:flex;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid #383838}.lrow span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.lrow .btn{padding:9px 11px;font-size:14px}.grip{width:34px;height:42px;padding:9px 5px;margin-left:-5px;background:none;color:#aaa;touch-action:none;flex:none;cursor:grab}.grip .ic{width:24px;height:24px}
 .dots{position:absolute;z-index:2;right:0;top:0;width:42px;height:42px;padding:6px 6px 10px 10px;background:none;touch-action:manipulation}.dots .ic{width:26px;height:26px;padding:4px;display:block;border-radius:50%;background:rgba(0,0,0,.62);fill:#fff;stroke:none}
-.card.own .time{right:auto;left:6px}.card.own.set .time{left:0;top:23px;border-radius:0 0 5px 0}
+.card.own .time{right:auto;left:6px}
 #eps li{position:relative}#eps li.own .ep{padding-right:34px}#eps .dots{top:50%;margin-top:-22px;right:-8px;height:44px;padding:9px 8px}#eps .dots .ic{background:none}
 .card.drag{z-index:3;transition:none;opacity:.94}.card.drag .thumb{box-shadow:0 0 0 3px #fff,0 12px 30px #000}.row,.grid{overflow-anchor:none}
 .more{display:flex;width:100%;align-items:baseline;gap:8px;background:none;text-align:left;font:inherit;color:inherit;padding:0}.more small{font-size:13px;font-weight:700;color:var(--dim)}
@@ -171,7 +171,7 @@ input,textarea{display:block;width:100%;margin-top:6px;background:#333;border:1p
 </style>
 <title>포토플릭스</title><meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
-window.PF_VERSION = 26;
+window.PF_VERSION = 27;
 const store_ = (() => {
   let d = JSON.parse(localStorage.getItem('pf_videos') || 'null');
   const save = () => localStorage.setItem('pf_videos', JSON.stringify(d));
@@ -720,7 +720,7 @@ function card(v, single, move) { // move(카드): 끌어서 옮길 수 있는 �
   const c = el('div', eps ? 'card set' : 'card'), b = el('button', 'play'), t = thumb(eps ? eps[0] : v, true, !!eps);
   if (eps) {
     t.querySelectorAll('.time,.bar').forEach(e => e.remove());
-    t.append(el('span', 'tag', '시리즈'), el('span', 'time', eps.length + '화'));
+    t.append(el('span', 'tag', '시리즈'));
   }
   b.append(t, el('span', 'name', eps ? v.series : fullName(v)));
   b.onclick = () => eps ? showSeries(v.series) : open(v);
@@ -2057,4 +2057,4 @@ function fromShare(text) { addShared(text); }
 </script>
 </body>
 </html>
-<!--photoflix:26-->
+<!--photoflix:27-->
