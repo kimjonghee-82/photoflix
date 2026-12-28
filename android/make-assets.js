@@ -1,6 +1,6 @@
 // Index.html + Code.gs 를 합쳐 앱 화면(assets/index.html)을 만든다. 실행: node make-assets.js
 const fs = require('fs'), D = __dirname + '/';
-const VERSION = 11; // 올릴 때마다 1씩 늘린다. 앱은 더 큰 번호만 받는다.
+const VERSION = 12; // 올릴 때마다 1씩 늘린다. 앱은 더 큰 번호만 받는다.
 const hls = fs.readFileSync(D + '../lib/hls.light.min.js', 'utf8').replace(/\n?\/\/# sourceMappingURL.*/, ''); // hls.js 1.5.20, Apache-2.0
 const shim = `<title>포토플릭스</title><meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
@@ -22,7 +22,7 @@ const UrlFetchApp = { fetch: link => {
 </script>
 <script>
 ${fs.readFileSync(D + '../Code.gs', 'utf8')}
-const api_ = { listVideos, addVideos, deleteVideo, editVideo, editSeries, orderEpisodes, addToSeries, setPlaces, removeFromSeries, refreshVideo };
+const api_ = { listVideos, addVideos, deleteVideo, editVideo, editSeries, orderEpisodes, addToSeries, setPlaces, removeFromSeries, setPlot, refreshVideo };
 window.google = { script: { run: { withSuccessHandler: ok => ({ withFailureHandler: no => new Proxy({}, { get: (_, f) => (...a) =>
   setTimeout(() => { let r; try { r = api_[f](...a); } catch (e) { return no(e); } ok(r); }, 50) }) }) } } };
 </script>

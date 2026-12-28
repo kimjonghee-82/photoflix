@@ -136,6 +136,14 @@ function removeFromSeries(id, series, title) {
   setPlaces(id, names.length ? names : [''], title);
 }
 
+/** 간단한 줄거리 */
+function setPlot(id, plot) {
+  const v = find_(listVideos(), id);
+  plot = clean_(plot, 300);
+  if (plot) v.plot = plot; else delete v.plot;
+  save_([v]);
+}
+
 /** 앱에서 완전히 지운다 (모든 시리즈에서). */
 function deleteVideo(id) {
   PropertiesService.getScriptProperties().deleteProperty('v_' + id);

@@ -89,6 +89,7 @@ h2{font-size:20px;margin:26px var(--pad) 4px}
 #cap{position:absolute;left:5%;right:5%;bottom:7%;text-align:center;pointer-events:none;font-size:clamp(17px,2.6vw,34px);font-weight:700;line-height:1.4;white-space:pre-line;text-shadow:0 0 4px #000,0 0 4px #000,0 2px 3px #000;transition:bottom .2s}
 #player:not(.off) #cap{bottom:120px}
 #hop{position:absolute;top:50%;transform:translateY(-50%);width:120px;text-align:center;font-size:20px;font-weight:700;pointer-events:none;background:rgba(0,0,0,.6);border-radius:30px;padding:12px 0}
+#tip{position:absolute;z-index:1;top:74px;left:50%;transform:translateX(-50%);width:max-content;max-width:88%;text-align:center;background:rgba(0,0,0,.75);padding:9px 16px;border-radius:20px;font-size:15px;font-weight:700;pointer-events:none}
 #fast{position:absolute;top:16px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.65);padding:8px 18px;border-radius:20px;font-weight:700;pointer-events:none}
 #sub{position:absolute;z-index:2;inset:auto 0 0;margin:auto;max-width:520px;max-height:90%;overflow:auto;background:#1f1f1f;padding:20px;border-radius:12px 12px 0 0}
 #sub h2{margin:0 0 6px}#sub p{color:var(--dim);font-size:14px;margin:0 0 12px;min-height:1.4em}#sub .tools{margin:0 0 14px}
@@ -99,6 +100,9 @@ h2{font-size:20px;margin:26px var(--pad) 4px}
 header .acts{align-items:center;gap:2px}
 .card,#eps li{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #eps li.drag{position:relative;z-index:3;background:#2c2c2c;border-radius:8px;box-shadow:0 8px 26px rgba(0,0,0,.7);opacity:.96;padding-inline:8px;margin-inline:-8px}
+.plot{color:#d5d5d5;line-height:1.6;font-size:15px;margin:0 0 16px;white-space:pre-line;overflow-wrap:anywhere}
+.ep .plot,#heroPlot,#pPlot{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:13px;line-height:1.45;color:#bbb;margin:4px 0 0}
+#heroPlot{font-size:14px;color:#ddd;margin:0 0 4px}#pPlot{-webkit-line-clamp:4;font-size:15px;color:#eee;margin:0 0 10px;text-shadow:0 1px 4px #000}#player.off #pPlot{display:none}
 #hint{color:var(--dim);font-size:13px;margin:0 0 6px}
 #menuDlg h2{margin-bottom:4px}#menuDlg .lab{margin-bottom:14px}#menuList .del{color:#ff8a80}
 #dAdd{position:absolute;z-index:1;top:14px;right:14px}#detail>.cast:not([hidden])~#dAdd{right:60px}
@@ -151,7 +155,7 @@ input,textarea{display:block;width:100%;margin-top:6px;background:#333;border:1p
 </style>
 <title>포토플릭스</title><meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
-window.PF_VERSION = 11;
+window.PF_VERSION = 12;
 const store_ = (() => {
   let d = JSON.parse(localStorage.getItem('pf_videos') || 'null');
   const save = () => localStorage.setItem('pf_videos', JSON.stringify(d));
@@ -306,6 +310,14 @@ function removeFromSeries(id, series, title) {
   setPlaces(id, names.length ? names : [''], title);
 }
 
+/** 간단한 줄거리 */
+function setPlot(id, plot) {
+  const v = find_(listVideos(), id);
+  plot = clean_(plot, 300);
+  if (plot) v.plot = plot; else delete v.plot;
+  save_([v]);
+}
+
 /** 앱에서 완전히 지운다 (모든 시리즈에서). */
 function deleteVideo(id) {
   PropertiesService.getScriptProperties().deleteProperty('v_' + id);
@@ -426,7 +438,7 @@ function parseShare_(html) {
   return videos.length ? videos : (all.length === 1 ? all : []);
 }
 
-const api_ = { listVideos, addVideos, deleteVideo, editVideo, editSeries, orderEpisodes, addToSeries, setPlaces, removeFromSeries, refreshVideo };
+const api_ = { listVideos, addVideos, deleteVideo, editVideo, editSeries, orderEpisodes, addToSeries, setPlaces, removeFromSeries, setPlot, refreshVideo };
 window.google = { script: { run: { withSuccessHandler: ok => ({ withFailureHandler: no => new Proxy({}, { get: (_, f) => (...a) =>
   setTimeout(() => { let r; try { r = api_[f](...a); } catch (e) { return no(e); } ok(r); }, 50) }) }) } } };
 </script>
@@ -442,7 +454,7 @@ window.google = { script: { run: { withSuccessHandler: ok => ({ withFailureHandl
 <nav id="chips" aria-label="분류"></nav>
 <div id="find" hidden><input id="q" type="search" placeholder="제목, 시리즈, 분류 검색" aria-label="검색" autocomplete="off"></div>
 <section id="mine" hidden><span id="mineFace"></span><b id="mineName"></b><div class="tools"><button class="btn" id="meBtn">프로필 바꾸기</button><button class="btn" id="mineSet">설정</button></div></section>
-<section id="hero" hidden><button id="heroMore"></button><div><h1 id="heroTitle"></h1><p class="sub" id="heroSub"></p><button class="btn white" id="heroPlay"></button><button class="btn" id="heroList">회차 보기</button></div></section>
+<section id="hero" hidden><button id="heroMore"></button><div><h1 id="heroTitle"></h1><p class="sub" id="heroSub"></p><p id="heroPlot"></p><button class="btn white" id="heroPlay"></button><button class="btn" id="heroList">회차 보기</button></div></section>
 <main id="rows"></main>
 <p id="empty">불러오는 중…</p>
 
@@ -452,19 +464,19 @@ window.google = { script: { run: { withSuccessHandler: ok => ({ withFailureHandl
   <button class="btn" id="shut">← 홈</button><button class="cast" aria-label="TV로 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 18v3h3c0-1.66-1.34-3-3-3zm0-4v2c2.76 0 5 2.24 5 5h2c0-3.87-3.13-7-7-7zm0-4v2c4.97 0 9 4.03 9 9h2c0-6.08-4.93-11-11-11zm20-7H3c-1.1 0-2 .9-2 2v3h2V5h18v14h-7v2h7c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/><path class="on" d="M19 7H5v1.63c3.96 1.28 7.09 4.41 8.37 8.37H19V7z"/></svg></button>
   <button class="head" id="dAdd" aria-label="영상 추가, 시리즈 설정"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></button>
   <div id="cover"><h1 id="dTitle"></h1></div>
-  <div id="info"><p class="sub" id="dSub"></p><button class="btn white" id="go"></button>
+  <div id="info"><p class="sub" id="dSub"></p><p class="plot" id="dPlot"></p><button class="btn white" id="go"></button>
     <h2>회차</h2><p id="hint">길게 누르면 메뉴가 나오고, 누른 채 끌면 순서가 바뀝니다.</p><ol id="eps"></ol></div>
 </section>
 
 <div id="player" hidden>
   <div id="top"><button class="btn" id="back" aria-label="목록으로">←</button><strong id="now" style="flex:1"></strong><button class="cast" aria-label="TV로 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 18v3h3c0-1.66-1.34-3-3-3zm0-4v2c2.76 0 5 2.24 5 5h2c0-3.87-3.13-7-7-7zm0-4v2c4.97 0 9 4.03 9 9h2c0-6.08-4.93-11-11-11zm20-7H3c-1.1 0-2 .9-2 2v3h2V5h18v14h-7v2h7c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/><path class="on" d="M19 7H5v1.63c3.96 1.28 7.09 4.41 8.37 8.37H19V7z"/></svg></button><button class="gear" id="cc" aria-label="화질, 속도, 자막 설정"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg></button><button class="btn" id="next">다음 화 ▶</button></div>
   <video id="video" playsinline></video>
-  <div id="cap"></div><div id="hop" hidden></div><div id="spin" hidden></div><div id="fast" hidden>2배속 ▶▶</div>
+  <div id="cap"></div><div id="hop" hidden></div><div id="spin" hidden></div><div id="tip" role="status" hidden></div><div id="fast" hidden>2배속 ▶▶</div>
   <div id="msg" role="status"></div>
   <div id="mid"><button id="rew" aria-label="10초 뒤로">⟲<br>10초</button><button id="pp" aria-label="재생/일시정지">▶</button><button id="fwd" aria-label="10초 앞으로">⟳<br>10초</button></div>
-  <div id="low"><input type="range" id="seek" min="0" max="1000" value="0" aria-label="재생 위치">
+  <div id="low"><p id="pPlot" hidden></p><input type="range" id="seek" min="0" max="1000" value="0" aria-label="재생 위치">
     <div id="ctl"><span id="clock">0:00 / 0:00</span><button class="btn" id="fs">전체 화면</button></div></div>
-  <div id="sub" hidden><p class="lab">화질</p><div class="seg q"></div><p class="lab">재생 속도</p><div class="seg" id="rates"></div><h2>자막</h2><p id="subInfo" role="status"></p>
+  <div id="sub" hidden><div id="shotBox"><p class="lab">썸네일</p><div class="tools"><button class="btn" id="shotOne">지금 장면을 썸네일로</button><button class="btn" id="shotAll">시리즈 표지로</button></div><p id="shotInfo" role="status"></p></div><p class="lab">화질</p><div class="seg q"></div><p class="lab">재생 속도</p><div class="seg" id="rates"></div><h2>자막</h2><p id="subInfo" role="status"></p>
     <div class="tools"><button class="btn red" id="subPick">자막 파일 불러오기</button><button class="btn" id="subOn"></button></div>
     <div class="tools"><input type="text" id="subText" maxlength="200" aria-label="자막 내용" placeholder="지금 장면에 넣을 자막"><button class="btn" id="subAdd">넣기</button></div>
     <div class="tools"><button class="btn" id="subEarly">0.5초 빠르게</button><button class="btn" id="subLate">0.5초 느리게</button><button class="btn" id="subCut">지금 자막 지우기</button><button class="btn" id="subDel">전체 삭제</button></div>
@@ -485,6 +497,7 @@ window.google = { script: { run: { withSuccessHandler: ok => ({ withFailureHandl
   <label>시리즈 이름 (단독 영상이면 비워 두세요)<input name="series" maxlength="60" list="names" placeholder="예: 제주도 여행"><datalist id="names"></datalist></label>
   <label id="fTitle">제목 (시리즈면 비워도 돼요)<input name="title" maxlength="100"></label>
   <label id="fCat">분류 (홈 화면 줄 제목)<input name="category" maxlength="40" list="cats" placeholder="예: 가족"><datalist id="cats"></datalist></label>
+  <label id="fPlot">간단한 줄거리 (비워도 돼요)<textarea name="plot" rows="3" maxlength="300"></textarea></label>
   <fieldset id="fAllow"><legend>누가 볼 수 있나요?</legend><div id="allow"></div><small>나는 항상 볼 수 있어요.</small></fieldset>
   <p id="err" role="alert"></p>
   <div class="acts"><button type="button" class="btn" id="cancel">취소</button><button class="btn red" id="save">추가</button></div>
@@ -498,6 +511,7 @@ window.google = { script: { run: { withSuccessHandler: ok => ({ withFailureHandl
 
 <dialog id="menuDlg"><h2 id="menuTitle"></h2><p class="lab" id="menuSub"></p><div id="menuList"></div><div class="acts"><button class="btn" id="menuShut">닫기</button></div></dialog>
 
+<input type="file" id="picFile" accept="image/*" hidden>
 <dialog id="mixDlg"><form id="mix"><h2 id="mixTitle"></h2><label id="mixName">시리즈 이름<input name="name" maxlength="60" placeholder="예: 베스트 모음"></label>
   <p class="lab" id="mixNote">누른 순서대로 회차가 됩니다.</p><div class="listbox" id="mixList"></div><p id="mixErr" role="alert" style="color:#ff8a80;margin:0 0 8px"></p>
   <div class="acts"><button type="button" class="btn" id="mixShut">취소</button><button class="btn red" id="mixSave">넣기</button></div></form></dialog>
@@ -562,6 +576,47 @@ const same = (a, b) => !!a && !!b && a.id === b.id && a.series === b.series;
 const unique = list => { const ids = new Set(); return list.filter(v => !ids.has(v.id) && ids.add(v.id)); };
 const placesOf = v => videos.filter(x => x.id === v.id).map(x => x.series || '');
 
+/* 직접 고른 썸네일. 휴대폰 안(IndexedDB)에만 둔다. 열쇠: 영상 id 또는 's:시리즈 이름' */
+const pics = new Map();
+const picDb = fn => new Promise((ok, no) => {
+  const q = indexedDB.open('photoflix', 1);
+  q.onupgradeneeded = () => q.result.createObjectStore('pics');
+  q.onerror = () => no(new Error('썸네일을 저장할 수 없어요.'));
+  q.onsuccess = () => {
+    const db = q.result, t = db.transaction('pics', 'readwrite'), out = fn(t.objectStore('pics'));
+    t.oncomplete = () => { db.close(); ok(out); };
+    t.onerror = t.onabort = () => { db.close(); no(new Error('썸네일을 저장할 수 없어요. 저장 공간을 확인해 주세요.')); };
+  };
+});
+function holdPic(key, blob) { if (pics.has(key)) URL.revokeObjectURL(pics.get(key)); if (blob) pics.set(key, URL.createObjectURL(blob)); else pics.delete(key); }
+async function loadPics() {
+  try { await picDb(s => { s.openCursor().onsuccess = e => { const c = e.target.result; if (c) { holdPic(c.key, c.value); c.continue(); } }; }); } catch (e) {}
+}
+async function putPic(key, blob) { await picDb(s => { if (blob) s.put(blob, key); else s.delete(key); }); holdPic(key, blob); }
+async function savePic(key, blob) { await putPic(key, blob); render(); }
+function shrink(src, w, h) { // 저장 공간을 아끼려고 긴 변 1280 까지로 줄인다
+  const k = Math.min(1, 1280 / Math.max(w, h)), c = el('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+  c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+  return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('그림을 만들지 못했어요.')), 'image/jpeg', .85));
+}
+const picOf = (v, size) => pics.get(v.id) || v.src + size;
+const coverOf = (v, size) => v.series && pics.get('s:' + v.series) || picOf(v, size); // v: 시리즈의 첫 화
+let picKey = '';
+function picMenu(title, key, v) {
+  const items = [['휴대폰 사진에서 고르기', () => { picKey = key; $('picFile').click(); }],
+    ['영상 장면에서 고르기', () => { open(v); hint('원하는 장면에서 멈춘 뒤 ⚙ 를 누르세요'); }]];
+  if (pics.has(key)) items.push(['원래 썸네일로 되돌리기', () => savePic(key, null).catch(e => alert(errText(e)))]);
+  setTimeout(() => menu('썸네일 바꾸기', title, items));
+}
+let hintTimer = 0;
+function hint(text) { $('tip').textContent = text; $('tip').hidden = false; clearTimeout(hintTimer); hintTimer = setTimeout(() => { $('tip').hidden = true; }, 6000); }
+const seriesPlot = name => read('pf_series', {})[name] || '';
+function setSeriesPlot(from, to, plot) {
+  const all = read('pf_series', {}); delete all[from];
+  if (plot) all[to] = plot;
+  write('pf_series', all);
+}
+
 function renameLast(from, to) { // 시리즈 이름이 바뀌면 모든 프로필의 보던 회차도 따라간다
   if (from === to) return;
   profiles.forEach(p => {
@@ -577,9 +632,9 @@ function whoSees(v) {
   const names = profiles.filter(p => a.includes(p.id)).map(p => p.name);
   return names.length ? '나, ' + names.join(', ') : '나만';
 }
-function thumb(v, tall) {
+function thumb(v, tall, cover) {
   const t = el('span', 'thumb'), img = el('img');
-  img.alt = ''; img.loading = 'lazy'; img.src = v.src + (tall ? '=w400-h560-c' : '=w600-h338-c'); img.onerror = () => img.remove();
+  img.alt = ''; img.loading = 'lazy'; img.src = (cover ? coverOf : picOf)(v, tall ? '=w400-h560-c' : '=w600-h338-c'); img.onerror = () => img.remove();
   t.append(img);
   if (v.ms) t.append(el('span', 'time', clock(v.ms)));
   const p = pos[v.id], w = p ? Math.min(100, p.t / p.d * 100) : seen[v.id] ? 100 : 0;
@@ -588,7 +643,7 @@ function thumb(v, tall) {
 }
 function card(v, single) {
   const eps = v.series && !single ? episodes(v.series) : null;
-  const c = el('div', eps ? 'card set' : 'card'), b = el('button', 'play'), t = thumb(eps ? eps[0] : v, true);
+  const c = el('div', eps ? 'card set' : 'card'), b = el('button', 'play'), t = thumb(eps ? eps[0] : v, true, !!eps);
   if (eps) {
     t.querySelectorAll('.time,.bar').forEach(e => e.remove());
     t.append(el('span', 'tag', '시리즈'), el('span', 'time', eps.length + '화'));
@@ -667,10 +722,11 @@ function seriesMenu(name) {
   menu(name, '총 ' + episodes(name).length + '화', [
     ['새 영상 추가', () => { form('add', v); $('fCat').hidden = true; }],
     ['있는 영상 넣기', () => mixVideos(name)],
-    ['시리즈 이름·공개 범위', () => form('series', v)]]);
+    ['썸네일 바꾸기', () => picMenu(name, 's:' + name, upNext(episodes(name)))],
+    ['이름·줄거리·공개 범위', () => form('series', v)]]);
 }
 function videoMenu(v) {
-  const name = fullName(v), items = [['다른 곳에도 넣기', () => putVideo(v)], ['제목·공개 범위 수정', () => form('edit', v)]];
+  const name = fullName(v), items = [['다른 곳에도 넣기', () => putVideo(v)], ['썸네일 바꾸기', () => picMenu(name, v.id, v)], ['제목·줄거리·공개 범위', () => form('edit', v)]];
   if (v.series) items.push(['이 시리즈에서 빼기', async () => {
     const left = placesOf(v).length > 1;
     if (!confirm('"' + name + '" 을(를) 이 시리즈에서만 뺄까요?\n' + (left ? '다른 곳에서는 그대로 볼 수 있습니다.' : '영상은 홈에 단독 영상으로 남습니다.'))) return;
@@ -678,7 +734,7 @@ function videoMenu(v) {
   }]);
   items.push(['삭제', async () => {
     if (!confirm('"' + name + '" 을(를) 앱에서 완전히 지울까요?' + (placesOf(v).length > 1 ? '\n들어 있는 ' + placesOf(v).length + '곳에서 모두 사라집니다.' : '') + '\n구글포토 원본은 그대로 있습니다.')) return;
-    try { await call('deleteVideo', v.id); await load(); } catch (e) { alert(errText(e)); }
+    try { await call('deleteVideo', v.id); await load(); if (pics.has(v.id)) await savePic(v.id, null); } catch (e) { alert(errText(e)); }
   }, 'del']);
   menu(name, '공개: ' + whoSees(v), items);
 }
@@ -713,9 +769,10 @@ function render() {
   const top = items.find(fits);
   $('hero').hidden = tab !== 'home' || !top; $('glowIn').style.backgroundImage = '';
   if (top) {
-    const eps = top.series && episodes(top.series), first = eps ? eps[0] : top;
-    $('glowIn').style.backgroundImage = 'url("' + first.src + '=w64-h64")';
-    $('hero').style.backgroundImage = 'url("' + first.src + '=w1400-h1400")';
+    const eps = top.series && episodes(top.series), first = eps ? eps[0] : top, art = eps ? coverOf : picOf, plot = eps ? seriesPlot(top.series) : top.plot;
+    $('heroPlot').textContent = plot || ''; $('heroPlot').hidden = !plot;
+    $('glowIn').style.backgroundImage = 'url("' + art(first, '=w64-h64') + '")';
+    $('hero').style.backgroundImage = 'url("' + art(first, '=w1400-h1400') + '")';
     $('heroTitle').textContent = top.series || top.title;
     $('heroSub').textContent = ''; $('heroSub').append(el('b', '', eps ? '시리즈' : '영상'), ' • ' + top.category + ' • ' + (eps ? '총 ' + eps.length + '화' : top.ms ? clock(top.ms) : ''));
     label($('heroPlay'), 'play', eps ? '시리즈 재생' : '재생');
@@ -759,8 +816,9 @@ function renderSeries() {
   if (!eps.length) return hideSeries();
   const long = eps.map(v => v.ms || (pos[v.id] ? pos[v.id].d * 1000 : 0)); // 길이를 모르는 회차가 있으면 합계를 보이지 않는다
   const up = upNext(eps), begun = last[shown] === up.id;
-  $('cover').style.backgroundImage = 'url("' + eps[0].src + '=w1920-h1080")';
+  $('cover').style.backgroundImage = 'url("' + coverOf(eps[0], '=w1920-h1080') + '")';
   $('dTitle').textContent = shown;
+  $('dPlot').textContent = seriesPlot(shown); $('dPlot').hidden = !seriesPlot(shown);
   $('dSub').textContent = '총 ' + eps.length + '화 · ' + (long.every(Boolean) ? clock(long.reduce((s, x) => s + x, 0)) + ' · ' : '') + eps[0].category;
   $('go').textContent = '▶ ' + up.no + '화 ' + (begun && pos[up.id] ? '이어보기' : '재생');
   $('go').onclick = () => open(up);
@@ -769,6 +827,7 @@ function renderSeries() {
   eps.forEach(v => {
     const li = el('li'), b = el('button', begun && v === up ? 'ep on' : 'ep'), txt = el('span'), p = pos[v.id];
     txt.append(el('b', '', epName(v)), el('small', '', p ? clock((p.d - p.t) * 1000) + ' 남음' : seen[v.id] ? '다 봤어요' : ''));
+    if (v.plot) txt.append(el('span', 'plot', v.plot));
     b.append(thumb(v), txt); b.onclick = () => open(v); li.append(b);
     li.dataset.id = v.id;
     if (owner()) hold(li, () => videoMenu(v), sorter(li, v.series));
@@ -877,6 +936,7 @@ function open(v) {
   cur = v; step = 0; refreshed = false; retries = 0; fixed = spare = ''; report = [];
   tries = good[v.id] ? [good[v.id], ...FORMATS.filter(f => f !== good[v.id])] : FORMATS;
   resumeAt = pos[v.id] ? pos[v.id].t : 0;
+  $('pPlot').textContent = v.plot || ''; $('pPlot').hidden = true; $('tip').hidden = true;
   $('now').textContent = fullName(v); $('next').hidden = !nextOf(v);
   if (v.series) { last[v.series] = v.id; saveSeen(); }
   $('player').hidden = false; document.body.style.overflow = 'hidden';
@@ -956,8 +1016,8 @@ vid.ontimeupdate = () => {
   tick();
   if (total() - nowAt() < 40) warm(nextOf(cur), true);
   if (Date.now() - lastSave > 5000) { lastSave = Date.now(); remember(); } };
-vid.onpause = () => { if (tv) return; remember(); $('pp').textContent = '▶'; wake(); };
-vid.onplay = () => { $('pp').textContent = '❚❚'; wake(); };
+vid.onpause = () => { if (tv) return; remember(); $('pp').textContent = '▶'; $('pPlot').hidden = !(cur && cur.plot); wake(); };
+vid.onplay = () => { $('pPlot').hidden = true; $('pp').textContent = '❚❚'; wake(); };
 vid.onended = () => { if (!tv) finished(); };
 function finished() {
   if (!cur) return;
@@ -1081,8 +1141,29 @@ function decode(buf) {
   if (b[0] === 254 && b[1] === 255) return new TextDecoder('utf-16be').decode(buf);
   try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (e) { return new TextDecoder('euc-kr').decode(buf); }
 }
-$('cc').onclick = () => { $('tv').hidden = true; $('sub').hidden = false; drawQuality(); drawRate(); subState(); };
+$('cc').onclick = () => { $('tv').hidden = true; $('sub').hidden = false; $('shotBox').hidden = !owner() || !!tv; $('shotAll').hidden = !cur.series; $('shotInfo').textContent = ''; drawQuality(); drawRate(); subState(); };
 $('subShut').onclick = () => { $('sub').hidden = true; wake(); };
+async function shot(key) {
+  try {
+    if (tv || !vid.videoWidth || vid.readyState < 2) throw new Error('휴대폰에서 영상이 보일 때 눌러 주세요.');
+    let blob;
+    try { blob = await shrink(vid, vid.videoWidth, vid.videoHeight); }
+    catch (e) { throw new Error('이 영상은 장면을 가져올 수 없어요. 화면을 캡처한 뒤 "휴대폰 사진에서 고르기"로 넣어 주세요.'); }
+    await savePic(key, blob); $('shotInfo').textContent = '✓ 썸네일을 바꿨어요.';
+  } catch (e) { $('shotInfo').textContent = errText(e); }
+}
+$('shotOne').onclick = () => shot(cur.id);
+$('shotAll').onclick = () => shot('s:' + cur.series);
+$('picFile').onchange = async () => {
+  const f = $('picFile').files[0], key = picKey; $('picFile').value = '';
+  if (!f) return;
+  const url = URL.createObjectURL(f), img = new Image();
+  try {
+    await new Promise((ok, no) => { img.onload = ok; img.onerror = () => no(new Error('사진 파일을 골라 주세요.')); img.src = url; });
+    await savePic(key, await shrink(img, img.naturalWidth, img.naturalHeight));
+  } catch (e) { alert(errText(e)); }
+  URL.revokeObjectURL(url);
+};
 $('subPick').onclick = () => $('subFile').click();
 $('subFile').onchange = async () => {
   const f = $('subFile').files[0], mine = cur; $('subFile').value = '';
@@ -1230,8 +1311,9 @@ let mode = 'add', target = null;
 function form(m, v) { // m: add(새 영상) | edit(영상 수정) | series(시리즈 수정)
   mode = m; target = v || null;
   const f = $('form'); f.reset(); $('err').textContent = '';
-  $('dlgTitle').textContent = { add: '영상 추가', edit: '영상 수정', series: '시리즈 이름·공개 범위' }[m];
+  $('dlgTitle').textContent = { add: '영상 추가', edit: '영상 수정', series: '시리즈 이름·줄거리·공개 범위' }[m];
   $('save').textContent = m === 'add' ? '추가' : '저장';
+  $('fPlot').hidden = m === 'add'; f.plot.value = m === 'edit' ? v.plot || '' : m === 'series' ? seriesPlot(v.series) : '';
   $('fLink').hidden = m !== 'add'; $('fTitle').hidden = m === 'series'; $('fCat').hidden = false;
   drawAllow(v ? v.allow || [] : read('pf_allow', []));
   if (v) { f.series.value = v.series || ''; f.category.value = v.category; if (m === 'edit') f.title.value = v.title; }
@@ -1253,7 +1335,7 @@ $('setMix').onclick = () => { $('setDlg').close(); mixVideos(''); };
 $('mixShut').onclick = () => $('mixDlg').close(); $('putShut').onclick = () => $('putDlg').close();
 function pickRow(v, note, on) {
   const l = el('label', 'pick'), img = el('img'), t = el('span', '', v.series ? fullName(v) : v.title), i = el('input');
-  img.alt = ''; img.loading = 'lazy'; img.src = v.src + '=w200-h113-c'; if (note) t.append(el('small', '', note));
+  img.alt = ''; img.loading = 'lazy'; img.src = picOf(v, '=w200-h113-c'); if (note) t.append(el('small', '', note));
   i.type = 'checkbox'; i.checked = !!on; l.append(img, t, i); return [l, i];
 }
 /* 있는 영상을 골라 시리즈에 넣기 (series 가 비면 새 시리즈) */
@@ -1436,10 +1518,15 @@ $('form').onsubmit = async e => {
         else await call('addVideos', link, title, cat, series, allow);
         done++;
       }
-    } else if (mode === 'edit') await call('editVideo', target.id, title, cat, series, allow, target.series || '');
-    else {
+    } else if (mode === 'edit') {
+      await call('editVideo', target.id, title, cat, series, allow, target.series || '');
+      await call('setPlot', target.id, f.plot.value);
+    } else {
       await call('editSeries', target.series, series, cat, allow);
       renameLast(target.series, series);
+      setSeriesPlot(target.series, series, f.plot.value.trim());
+      const from = 's:' + target.series;
+      if (series !== target.series && pics.has(from)) { const b = await (await fetch(pics.get(from))).blob(); await putPic('s:' + series, b); await putPic(from, null); }
       shown = series;
     }
     if (mode === 'add') write('pf_allow', allow);
@@ -1450,7 +1537,7 @@ $('form').onsubmit = async e => {
   }
   $('save').disabled = false; $('save').textContent = text;
 };
-drawQuality(); drawRate(); pickProfile(); load();
+drawQuality(); drawRate(); pickProfile(); loadPics().then(load);
 
 /* 새 앱(APK)이 GitHub 에 올라오면 알려 주고 앱 안에서 설치한다 */
 function installEvent(message) { $('updateText').textContent = message; $('apply').hidden = false; $('apply').textContent = '다시'; }
@@ -1480,4 +1567,4 @@ function fromShare(text) { addShared(text); }
 </script>
 </body>
 </html>
-<!--photoflix:11-->
+<!--photoflix:12-->
