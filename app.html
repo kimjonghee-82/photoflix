@@ -99,7 +99,7 @@ h2{font-size:20px;margin:26px var(--pad) 4px}
 #detail>.cast{position:absolute;z-index:1;top:14px;right:14px}
 header .acts{align-items:center;gap:2px}
 .card,#eps li{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-#eps li.drag{position:relative;z-index:3;background:#2c2c2c;border-radius:8px;box-shadow:0 8px 26px rgba(0,0,0,.7);opacity:.96;padding-inline:8px;margin-inline:-8px}
+#eps li.drag,.lrow.drag{position:relative;z-index:3;background:#2c2c2c;border-radius:8px;box-shadow:0 8px 26px rgba(0,0,0,.7);opacity:.96;padding-inline:8px;margin-inline:-8px}
 .plot{color:#d5d5d5;line-height:1.6;font-size:15px;margin:0 0 16px;white-space:pre-line;overflow-wrap:anywhere}
 .ep .plot,#heroPlot,#pPlot{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:13px;line-height:1.45;color:#bbb;margin:4px 0 0}
 #heroPlot{font-size:14px;color:#ddd;margin:0 0 4px}#pPlot{-webkit-line-clamp:4;font-size:15px;color:#eee;margin:0 0 10px;text-shadow:0 1px 4px #000}#player.off #pPlot{display:none}
@@ -134,7 +134,7 @@ label.chk{display:flex;align-items:center;gap:10px;margin:0;padding:7px 0;color:
 #foundList{max-height:30vh}
 .ticks{display:flex;flex-wrap:wrap;gap:0 18px}.ticks:empty{display:none}
 .addrow{display:flex;gap:8px;margin-bottom:14px}.addrow input{margin:0;flex:1;min-width:0}.addrow .btn{flex:none}
-.lrow{display:flex;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid #383838}.lrow span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.lrow .btn{padding:9px 11px;font-size:14px}.lrow .btn:disabled{opacity:.35}
+.lrow{display:flex;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid #383838}.lrow span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.lrow .btn{padding:9px 11px;font-size:14px}.grip{width:34px;height:42px;padding:9px 5px;margin-left:-5px;background:none;color:#aaa;touch-action:none;flex:none;cursor:grab}.grip .ic{width:24px;height:24px}
 .fillTile{flex:0 0 clamp(116px,28.5vw,180px);aspect-ratio:5/7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:8px;border-radius:7px;background:rgba(255,255,255,.05);border:1px dashed #666;color:#bbb;font-size:14px;font-weight:700}
 #chips .new{background:none;border-style:dashed}
 .center{display:block;margin:14px auto 0}
@@ -165,7 +165,7 @@ input,textarea{display:block;width:100%;margin-top:6px;background:#333;border:1p
 </style>
 <title>포토플릭스</title><meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
-window.PF_VERSION = 22;
+window.PF_VERSION = 23;
 const store_ = (() => {
   let d = JSON.parse(localStorage.getItem('pf_videos') || 'null');
   const save = () => localStorage.setItem('pf_videos', JSON.stringify(d));
@@ -535,7 +535,7 @@ window.google = { script: { run: { withSuccessHandler: ok => ({ withFailureHandl
 <section id="who" role="dialog" aria-labelledby="whoTitle"><div id="whoTop"><svg viewBox="0 0 112 132" aria-hidden="true"><defs><linearGradient id="sg1" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#6b2a9e"/><stop offset=".5" stop-color="#d81f5c"/><stop offset="1" stop-color="#ff5a2a"/></linearGradient><linearGradient id="sg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb3c8"/><stop offset="1" stop-color="#c74be0"/></linearGradient></defs><path d="M56 3c15 11 32 16 51 17v45c0 31-21 52-51 64C26 117 5 96 5 65V20C24 19 41 14 56 3z" fill="url(#sg2)"/><path d="M56 14c13 9 27 13 42 14v37c0 26-17 43-42 54-25-11-42-28-42-54V28c15-1 29-5 42-14z" fill="url(#sg1)"/><g id="sLock" fill="none" stroke="#fff" stroke-width="3.500" stroke-linejoin="round" stroke-linecap="round"><rect x="40" y="58" width="32" height="25" rx="3"/><path d="M46 58v-6a10 10 0 0 1 20 0v6M56 67v7"/></g><path id="sPlay" d="M46 48v34l28-17z" fill="#fff"/></svg><h1 id="whoTitle"></h1></div><div id="whoLow"><p>프로필을 선택하세요</p><div id="whos"></div></div></section>
 
 <dialog id="setDlg"><h2>설정</h2><p class="lab">화질</p><div class="seg q"></div><p class="lab" id="qNote"></p>
-  <button class="btn wide" id="setLists">재생목록 관리</button><button class="btn wide" id="setMix">있는 영상으로 새 시리즈 만들기</button><button class="btn wide" id="setAuto"></button><button class="btn wide" id="setPro">프로필 관리</button><button class="btn wide" id="setWho">프로필 바꾸기</button>
+  <button class="btn wide" id="setMix">있는 영상으로 새 시리즈 만들기</button><button class="btn wide" id="setAuto"></button><button class="btn wide" id="setPro">프로필 관리</button><button class="btn wide" id="setWho">프로필 바꾸기</button>
   <p class="lab" id="ver"></p><div class="acts"><button class="btn white" id="setShut">닫기</button></div></dialog>
 
 <dialog id="menuDlg"><h2 id="menuTitle"></h2><p class="lab" id="menuSub"></p><div id="menuList"></div><div class="acts"><button class="btn" id="menuShut">닫기</button></div></dialog>
@@ -549,8 +549,8 @@ window.google = { script: { run: { withSuccessHandler: ok => ({ withFailureHandl
 <dialog id="fillDlg"><form id="fill"><h2 id="fillTitle"></h2><p class="lab" id="fillNote"></p><div class="listbox" id="fillList"></div>
   <div class="acts"><button type="button" class="btn" id="fillShut">취소</button><button class="btn red">저장</button></div></form></dialog>
 
-<dialog id="listsDlg"><h2>재생목록 관리</h2><form class="addrow" id="listNew"><input name="name" maxlength="20" placeholder="새 목록 이름 (예: 영화)" aria-label="새 목록 이름" autocomplete="off"><button class="btn red">만들기</button></form>
-  <div class="listbox" id="listRows"></div><div class="acts"><button class="btn" id="listsShut">닫기</button></div></dialog>
+<dialog id="listsDlg"><h2>재생목록</h2><form class="addrow" id="listNew"><input name="name" maxlength="20" placeholder="새 목록 이름 (예: 영화)" aria-label="새 목록 이름" autocomplete="off"><button class="btn red">만들기</button></form>
+  <p class="lab" id="listHint">왼쪽 ≡ 를 잡고 끌면 순서가 바뀝니다. 메인에도 이 순서로 나옵니다.</p><div class="listbox" id="listRows"></div><div class="acts"><button class="btn" id="listsShut">닫기</button></div></dialog>
 
 <dialog id="mixDlg"><form id="mix"><h2 id="mixTitle"></h2><label id="mixName">시리즈 이름<input name="name" maxlength="60" placeholder="예: 베스트 모음"></label>
   <p class="lab" id="mixNote">누른 순서대로 회차가 됩니다.</p><div class="listbox" id="mixList"></div><p id="mixErr" role="alert" style="color:#ff8a80;margin:0 0 8px"></p>
@@ -588,6 +588,7 @@ const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); retu
    비밀번호는 이 앱 안에서 가려 주는 용도이며 영상 자체를 암호화하지는 않는다. */
 const COLORS = [['#c80812', '#ff4a50'], ['#0a63d8', '#4aa3ff'], ['#0c7a48', '#3fca84'], ['#d99a00', '#f6cf4d'], ['#6b2fa0', '#b06be0'], ['#0b6f7c', '#3cc3cf'], ['#b8326a', '#f77fae']];
 const ICON = {
+  grip: '<path d="M4 8h16M4 12h16M4 16h16"/>',
   play: '<path d="M7 4.500v15l12.500-7.500z" fill="currentColor"/>', plus: '<path d="M12 4v16M4 12h16"/>', check: '<path d="M4.500 12.500l5 5 10-11"/>',
   lock: '<rect x="5" y="10" width="14" height="10.500" rx="1.500"/><path d="M8 10V7.500a4 4 0 0 1 8 0V10M12 14v2.500"/>'
 };
@@ -667,10 +668,14 @@ const saveLists = () => { write('pf_lists', lists); write('pf_inlist', inList); 
 const addList = name => { name = name.trim(); if (name && !lists.includes(name)) lists.push(name); return name; };
 function setLists(key, names) { names = [...new Set(names.filter(Boolean))]; if (names.length) inList[key] = names; else delete inList[key]; }
 function moveCategories(all) { // 전에 쓰던 분류를 재생목록으로 옮긴다 (처음 한 번)
-  if (read('pf_listseed', false)) return;
-  write('pf_listseed', true);
+  if (read('pf_listseed', false)) {
+    if (lists && !read('pf_listclean', false)) { // 화면 버전 21 이 넣어 둔 빈 목록을 한 번 치운다
+      lists = lists.filter(n => n !== '영화' && n !== '드라마' || Object.values(inList).some(a => a.includes(n))); saveLists();
+    }
+    return write('pf_listclean', true);
+  }
+  write('pf_listseed', true); write('pf_listclean', true);
   if (!lists) { lists = []; all.forEach(v => { if (v.category && v.category !== '내 영상') setLists(keyOf(v), [...(inList[keyOf(v)] || []), addList(v.category)]); }); }
-  if (!lists.length) lists = ['영화', '드라마']; // 처음에는 칸을 보여 준다. 지우면 다시 생기지 않는다
   saveLists();
 }
 
@@ -714,7 +719,7 @@ function card(v, single) {
   return c;
 }
 /* 길게 누르기: 그대로 떼면 menu(), 누른 채 끌면 drag(움직임). drag 가 없으면 메뉴만 */
-function hold(box, menu, drag) {
+function hold(box, menu, drag, now, mark = box) { // now: 누르자마자 끌기, mark: 들려 보일 것
   let timer = 0, on = false, moved = false, x = 0, y = 0, ate = false;
   const move = e => {
     if (!on) { if (Math.hypot(e.clientX - x, e.clientY - y) > 10) end(); return; }
@@ -726,7 +731,7 @@ function hold(box, menu, drag) {
     clearTimeout(timer);
     window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', end); window.removeEventListener('pointercancel', end);
     if (!on) return;
-    on = false; box.classList.remove('drag');
+    on = false; mark.classList.remove('drag');
     const up = e && e.type === 'pointerup';
     ate = up; setTimeout(() => { ate = false; }, 400); // 손을 뗄 때 재생되지 않게
     if (moved) drag.end(up); else if (up) setTimeout(menu, 60);
@@ -736,15 +741,15 @@ function hold(box, menu, drag) {
     x = e.clientX; y = e.clientY; moved = false;
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
     clearTimeout(timer);
-    timer = setTimeout(() => { on = true; if (drag) box.classList.add('drag'); try { navigator.vibrate(25); } catch (x) {} }, 420);
+    timer = setTimeout(() => { on = true; if (drag) mark.classList.add('drag'); try { navigator.vibrate(25); } catch (x) {} }, now ? 0 : 420);
   });
   box.addEventListener('touchmove', block, { passive: false });
   box.addEventListener('contextmenu', e => e.preventDefault());
   box.addEventListener('dragstart', e => e.preventDefault());
   box.addEventListener('click', e => { if (ate) { ate = false; e.stopPropagation(); e.preventDefault(); } }, true);
 }
-function sorter(li, name) { // 회차를 끌어서 순서 바꾸기
-  const list = $('eps'), view = $('detail'); let grab = 0, at = 0, frame = 0, before = '';
+function sorter(li, list, view, save) { // 끌어서 순서 바꾸기. save(열쇠 배열)
+  let grab = 0, at = 0, frame = 0, before = '';
   const ids = () => [...list.children].map(x => x.dataset.id);
   const place = () => {
     li.style.transform = '';
@@ -756,7 +761,7 @@ function sorter(li, name) { // 회차를 끌어서 순서 바꾸기
     li.style.transform = 'translateY(' + (want - top) + 'px)';
   };
   const tick = () => { // 화면 끝에 가져가면 저절로 넘어간다
-    const d = at < 90 ? -9 : at > innerHeight - 90 ? 9 : 0;
+    const box = view.getBoundingClientRect(), edge = Math.min(90, box.height / 5), d = at < Math.max(0, box.top) + edge ? -9 : at > Math.min(innerHeight, box.bottom) - edge ? 9 : 0;
     if (d) { view.scrollTop += d; place(); }
     frame = requestAnimationFrame(tick);
   };
@@ -765,9 +770,8 @@ function sorter(li, name) { // 회차를 끌어서 순서 바꾸기
     move(y) { at = y; place(); },
     async end(ok) {
       cancelAnimationFrame(frame); li.style.transform = '';
-      if (!ok) return renderSeries();
-      if (ids().join() === before) return;
-      try { await call('orderEpisodes', name, ids()); await load(); } catch (e) { alert(errText(e)); renderSeries(); }
+      if (ok && ids().join() === before) return;
+      await save(ok ? ids() : null); // null: 도중에 끊김
     }
   };
 }
@@ -877,12 +881,11 @@ function render() {
     } else {
       lists.forEach(n => {
         const l = items.filter(v => listsOf(v).includes(n)), cards = l.map(v => card(v));
-        if (owner()) { const b = el('button', 'fillTile'); b.append(icon('plus'), l.length ? '영상 넣기' : n + ' 넣기'); b.setAttribute('aria-label', n + ' 목록에 영상 넣기'); b.onclick = () => fillList(n); cards.push(b); }
+        if (owner() && !l.length) { const b = el('button', 'fillTile'); b.append(icon('plus'), '영상 넣기'); b.setAttribute('aria-label', n + ' 목록에 영상 넣기'); b.onclick = () => fillList(n); cards.push(b); }
         if (cards.length) row(n, cards);
       });
       const rest = items.filter(v => !listsOf(v).length);
       if (rest.length) row(rest.length === items.length ? '내 영상' : '그 밖의 영상', rest.map(v => card(v)));
-      if (owner() && items.length) { const b = el('button', 'btn center', '+ 목록 추가·관리'); b.onclick = manageLists; rows.append(b); }
     }
   } else if (tab === 'find') {
     const word = $('q').value.trim().toLowerCase().replace(/\s+/g, ''), has = s => (s || '').toLowerCase().replace(/\s+/g, '').includes(word);
@@ -894,7 +897,7 @@ function render() {
   }
   const fill = (id, list) => { $(id).textContent = ''; list.forEach(x => { const o = el('option'); o.value = x; $(id).append(o); }); };
   fill('names', names);
-  ['add', 'dAdd', 'hint', 'setMix', 'setLists', 'setPro', 'setAuto'].forEach(id => { $(id).hidden = !owner(); });
+  ['add', 'dAdd', 'hint', 'setMix', 'setPro', 'setAuto'].forEach(id => { $(id).hidden = !owner(); });
   if (!proxy) $('setAuto').hidden = true;
   if (!videos.length && !owner()) $('empty').textContent = '이 프로필로 볼 수 있는 영상이 아직 없습니다.';
   renderSeries();
@@ -924,7 +927,10 @@ function renderSeries() {
     if (v.plot) txt.append(el('span', 'plot', v.plot));
     b.append(thumb(v), txt); b.onclick = () => open(v); li.append(b);
     li.dataset.id = v.id;
-    if (owner()) hold(li, () => videoMenu(v), sorter(li, v.series));
+    if (owner()) hold(li, () => videoMenu(v), sorter(li, $('eps'), $('detail'), async ids => {
+      if (!ids) return renderSeries();
+      try { await call('orderEpisodes', v.series, ids); await load(); } catch (e) { alert(errText(e)); renderSeries(); }
+    }));
     $('eps').append(li);
   });
 }
@@ -1644,11 +1650,14 @@ $('fill').onsubmit = e => {
 };
 function manageLists() {
   $('listRows').textContent = '';
+  $('listHint').hidden = lists.length < 2;
   if (!lists.length) $('listRows').append(el('p', 'lab', '아직 목록이 없어요. 영화, 드라마처럼 이름을 넣어 만들어 보세요.'));
   lists.forEach((n, i) => {
-    const d = el('div', 'lrow'), b = (text, label, fn, off) => { const x = el('button', 'btn', text); x.setAttribute('aria-label', n + ' ' + label); x.disabled = !!off; x.onclick = () => { fn(); saveLists(); render(); manageLists(); }; return x; };
-    d.append(el('span', '', n),
-      b('▲', '위로', () => { lists.splice(i - 1, 0, lists.splice(i, 1)[0]); }, !i),
+    const d = el('div', 'lrow'), b = (text, label, fn) => { const x = el('button', 'btn', text); x.setAttribute('aria-label', n + ' ' + label); x.onclick = () => { fn(); saveLists(); render(); manageLists(); }; return x; };
+    const grip = el('button', 'grip'); grip.append(icon('grip')); grip.setAttribute('aria-label', n + ' 끌어서 순서 바꾸기'); d.dataset.id = n;
+    hold(grip, () => {}, sorter(d, $('listRows'), $('listRows'), ids => { if (ids) { lists = ids; saveLists(); render(); } manageLists(); }), true, d);
+    const pick = el('button', 'btn', '영상'); pick.setAttribute('aria-label', n + ' 영상 넣기'); pick.onclick = () => fillList(n);
+    d.append(grip, el('span', '', n), pick,
       b('이름', '이름 바꾸기', () => {
         const to = (prompt('새 이름', n) || '').trim().slice(0, 20);
         if (!to || to === n) return;
@@ -1665,7 +1674,6 @@ function manageLists() {
   if (!$('listsDlg').open) $('listsDlg').showModal();
 }
 $('listNew').onsubmit = e => { e.preventDefault(); addList($('listNew').name.value); $('listNew').reset(); saveLists(); render(); manageLists(); };
-$('setLists').onclick = () => { $('setDlg').close(); manageLists(); };
 [['inShut', 'inDlg'], ['fillShut', 'fillDlg'], ['listsShut', 'listsDlg']].forEach(([b, d]) => { $(b).onclick = () => $(d).close(); });
 
 /* 영상 하나를 어느 시리즈들에 넣을지 */
@@ -1899,4 +1907,4 @@ function fromShare(text) { addShared(text); }
 </script>
 </body>
 </html>
-<!--photoflix:22-->
+<!--photoflix:23-->
