@@ -157,7 +157,7 @@ input,textarea{display:block;width:100%;margin-top:6px;background:#333;border:1p
 </style>
 <title>포토플릭스</title><meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
-window.PF_VERSION = 14;
+window.PF_VERSION = 15;
 const store_ = (() => {
   let d = JSON.parse(localStorage.getItem('pf_videos') || 'null');
   const save = () => localStorage.setItem('pf_videos', JSON.stringify(d));
@@ -625,6 +625,7 @@ function setSeriesPlot(from, to, plot) {
 
 function renameLast(from, to) { // 시리즈 이름이 바뀌면 모든 프로필의 보던 회차도 따라간다
   if (from === to) return;
+  if (read('pf_pin', '') === 's:' + from) write('pf_pin', 's:' + to);
   profiles.forEach(p => {
     const k = 'pf_last' + (p.id === 'me' ? '' : '_' + p.id), l = read(k, {});
     if (l[from]) { l[to] = l[from]; delete l[from]; write(k, l); }
@@ -728,11 +729,13 @@ function seriesMenu(name) {
   menu(name, '총 ' + episodes(name).length + '화', [
     ['새 영상 추가', () => { form('add', v); $('fCat').hidden = true; }],
     ['있는 영상 넣기', () => mixVideos(name)],
+    pinItem(v),
     ['썸네일 바꾸기', () => picMenu(name, 's:' + name, upNext(episodes(name)))],
     ['이름·줄거리·공개 범위', () => form('series', v)]]);
 }
 function videoMenu(v) {
   const name = fullName(v), items = [['다른 곳에도 넣기', () => putVideo(v)], ['썸네일 바꾸기', () => picMenu(name, v.id, v)], ['제목·줄거리·공개 범위', () => form('edit', v)]];
+  if (!v.series) items.push(pinItem(v));
   if (v.series) items.push(['이 시리즈에서 빼기', async () => {
     const left = placesOf(v).length > 1;
     if (!confirm('"' + name + '" 을(를) 이 시리즈에서만 뺄까요?\n' + (left ? '다른 곳에서는 그대로 볼 수 있습니다.' : '영상은 홈에 단독 영상으로 남습니다.'))) return;
@@ -751,6 +754,21 @@ function go(name) { tab = name; filter = ''; render(); scrollTo(0, 0); if (name 
 document.querySelectorAll('#nav button').forEach(b => { b.onclick = () => go(b.dataset.tab); });
 $('q').oninput = () => render();
 $('mineSet').onclick = () => $('settings').click();
+
+/* 메인 영상: 고정한 것이 있으면 그것, 없으면 앱을 열거나 프로필에 들어올 때마다 새로 뽑는다 */
+const keyOf = v => v.series ? 's:' + v.series : 'v:' + v.id;
+let luck = {}, before = '';
+let roll = k => Math.random() + (k === before ? 1 : 0); // 지난번 것은 다른 게 없을 때만
+function mainOf(list) {
+  const pin = read('pf_pin', ''), fixed = list.find(v => keyOf(v) === pin);
+  if (fixed || !list.length) return fixed;
+  list.forEach(v => { const k = keyOf(v); if (!(k in luck)) luck[k] = roll(k); });
+  return list.reduce((a, b) => luck[keyOf(b)] < luck[keyOf(a)] ? b : a);
+}
+function pinItem(v) {
+  const on = read('pf_pin', '') === keyOf(v);
+  return [on ? '메인 고정 풀기' : '메인에 고정', () => { write('pf_pin', on ? '' : keyOf(v)); render(); hint(on ? '이제 열 때마다 바뀌어요.' : '✓ 메인에 고정했어요.', 2500); }];
+}
 
 function render() {
   const rows = $('rows'); rows.textContent = '';
@@ -772,7 +790,8 @@ function render() {
   $('chips').scrollLeft = left;
   const fits = v => !filter || (filter === 'series' ? !!v.series : filter === 'single' ? !v.series : 'c:' + v.category === filter);
 
-  const top = items.find(fits);
+  const top = mainOf(items.filter(fits));
+  if (top && !filter && tab === 'home') write(mine('pf_hero'), keyOf(top));
   $('hero').hidden = tab !== 'home' || !top; $('glowIn').style.backgroundImage = '';
   if (top) {
     const eps = top.series && episodes(top.series), first = eps ? eps[0] : top, art = eps ? coverOf : picOf, plot = eps ? seriesPlot(top.series) : top.plot;
@@ -1527,7 +1546,7 @@ function pickProfile() { // 여기서부터는 다시 골라야(비밀번호 포
 async function enter(p) {
   me = p;
   pos = read(mine('pf_pos'), {}); seen = read(mine('pf_seen'), {}); last = read(mine('pf_last'), {});
-  tab = 'home'; filter = ''; $('q').value = '';
+  tab = 'home'; filter = ''; luck = {}; before = read(mine('pf_hero'), ''); $('q').value = '';
   $('navFace').textContent = ''; $('navFace').append(face(p));
   await load();
   $('who').hidden = true; document.body.style.overflow = ''; scrollTo(0, 0);
@@ -1606,7 +1625,7 @@ $('one').onsubmit = e => {
 };
 $('oneDel').onclick = () => {
   if (!confirm('"' + editing.name + '" 프로필을 지울까요?\n시청 기록도 지워집니다. 영상은 그대로 있습니다.')) return;
-  ['pf_pos_', 'pf_seen_', 'pf_last_', 'pf_fav_'].forEach(k => localStorage.removeItem(k + editing.id));
+  ['pf_pos_', 'pf_seen_', 'pf_last_', 'pf_fav_', 'pf_hero_'].forEach(k => localStorage.removeItem(k + editing.id));
   profiles = profiles.filter(p => p !== editing); $('oneDlg').close(); saveProfiles();
 };
 $('form').onsubmit = async e => {
@@ -1676,4 +1695,4 @@ function fromShare(text) { addShared(text); }
 </script>
 </body>
 </html>
-<!--photoflix:14-->
+<!--photoflix:15-->
