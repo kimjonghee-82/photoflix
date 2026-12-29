@@ -134,7 +134,7 @@ header .acts{align-items:center;gap:2px}
 dialog .wide{display:block;width:100%;text-align:left;margin-bottom:8px;padding:13px 14px}
 fieldset{border:1px solid #555;border-radius:4px;margin:0 0 14px;padding:10px 12px}legend{color:var(--dim);font-size:14px;padding:0 4px}
 label.chk{display:flex;align-items:center;gap:10px;margin:0;padding:7px 0;color:#fff;font-size:16px}.chk input{width:22px;height:22px;margin:0;accent-color:var(--red);flex:none}
-.fnd{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #383838}.fnd img{width:72px;aspect-ratio:16/9;object-fit:cover;border-radius:4px;background:#333;flex:none}.fnd>div{flex:1;min-width:0}.fnd small{display:block;color:var(--dim);font-size:13px;line-height:1.4;margin-top:3px}.fnd small.dup{color:#ffb74d}.fnd input[type=text]{margin:0;padding:8px;font-size:14px}.fnd input[type=checkbox]{width:22px;height:22px;margin:0;accent-color:var(--red);flex:none}
+.fnd{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #383838}.fnd img{width:72px;aspect-ratio:16/9;object-fit:cover;border-radius:4px;background:#333;flex:none}.fnd>div{flex:1;min-width:0}.fnd small{display:block;color:var(--dim);font-size:13px;line-height:1.4;margin-top:3px}.fnd small.dup{color:#ffb74d}.fnd input[type=text]{margin:0;padding:8px;font-size:14px}.fnd select{display:block;width:100%;margin-top:6px;padding:7px 6px;border-radius:4px;border:1px solid #555;background:#2a2a2a;color:#ddd;font:inherit;font-size:13px}.fnd select.hit1{border-color:#7ccf8a;color:#a5e3b0}.fnd input[type=checkbox]{width:22px;height:22px;margin:0;accent-color:var(--red);flex:none}
 #foundList{max-height:30vh}#namesList{max-height:52vh}
 .ticks{display:flex;flex-wrap:wrap;gap:0 18px}.ticks:empty{display:none}
 .addrow{display:flex;gap:8px;margin-bottom:14px}.addrow input{margin:0;flex:1;min-width:0}.addrow .btn{flex:none}
@@ -227,7 +227,7 @@ input,textarea{display:block;width:100%;margin-top:6px;background:#333;border:1p
   <h2 id="dlgTitle"></h2>
   <label id="fLink">구글포토 공유링크 (여러 개면 줄을 바꿔 넣으세요)<textarea name="link" rows="2" placeholder="https://photos.app.goo.gl/..."></textarea></label>
   <div id="found" hidden><p class="lab" id="foundNote" role="status"></p><div class="listbox" id="foundList"></div></div>
-  <label>시리즈 이름 (비워 두면 영상마다 따로 등록돼요)<input name="series" maxlength="60" list="names" placeholder="예: 제주도 여행"><datalist id="names"></datalist></label>
+  <label>시리즈 이름 (적으면 모두 이 시리즈로)<input name="series" maxlength="60" list="names" placeholder="예: 제주도 여행"><datalist id="names"></datalist></label>
   <label id="fTitle">제목 (시리즈면 비워도 돼요)<input name="title" maxlength="100"></label>
   <fieldset id="fLists"><legend>재생목록 (여러 개 고를 수 있어요)</legend><div class="ticks" id="inLists"></div><input name="category" maxlength="20" placeholder="새 목록 이름 (예: 영화)" aria-label="새 목록 이름" autocomplete="off"></fieldset>
   <label id="fPlot">간단한 줄거리 (비워도 돼요)<textarea name="plot" rows="3" maxlength="300"></textarea></label>
@@ -368,8 +368,9 @@ async function sortPosters() { // 표시가 없던 때 넣은 썸네일은 비�
   posters = found; write('pf_posters', posters);
 }
 async function putPic(key, blob, poster) { // poster: 포스터인지. 모르면 비율로 본다
+  const own = !key.startsWith('a:'), mark = own && !!blob && (poster === undefined ? await tall(blob) : poster);
   await picDb(s => { if (blob) s.put(blob, key); else s.delete(key); }); holdPic(key, blob);
-  if (!key.startsWith('a:')) markPoster(key, !!blob && (poster === undefined ? await tall(blob) : poster));
+  if (own) markPoster(key, mark);
 }
 async function savePic(key, blob) { await putPic(key, blob); render(); }
 function shrink(src, w, h) { // 저장 공간을 아끼려고 긴 변 1280 까지로 줄인다
@@ -761,7 +762,7 @@ async function load() {
     all.slice().sort((a, b) => a.order - b.order || a.added - b.added).forEach(v => { if (v.series) v.no = count[v.series] = (count[v.series] || 0) + 1; });
     moveCategories(all);
     videos = all.filter(canSee);
-    if (me) { render(); setTimeout(autoPics, 2500); }
+    if (me) { render(); setTimeout(autoPics, 2500); setTimeout(autoNames, 1200); }
     if (window.PhotoflixNative && PhotoflixNative.ok) PhotoflixNative.ok();
   }
   catch (e) { $('empty').hidden = false; $('empty').textContent = '목록을 불러오지 못했습니다: ' + errText(e); }
@@ -898,6 +899,26 @@ async function fillPicks(key, v) {
   $('pickInfo').textContent = got.length ? '마음에 드는 장면을 누르세요.' : errText(error);
 }
 let grabbing = null;
+/* 예전에 제목 없이 넣은 회차에 파일 이름을 저절로 넣는다. 영상마다 한 번만. 날짜뿐인 카메라 파일 이름은 넣지 않는다 */
+const cameraName = n => !/\p{L}{2,}/u.test(n.replace(/^(vid|img|mov|pxl|dsc|mvi|wp|video|screen_?recording|kakaotalk(_video)?|clip|record)(?=[\W_\d]|$)/i, '').replace(/^_(video|recording)/i, ''));
+let namer = false;
+async function autoNames() {
+  const busy = () => cur || !owner() || document.querySelector('dialog[open]') || document.querySelector('.drag');
+  if (namer || !(window.PhotoflixNative && PhotoflixNative.canProxy) || busy()) return;
+  namer = true; let n = 0;
+  const tried = read('pf_nametry', {}), stale = Date.now() - 864e5;
+  for (const v of unique(videos)) {
+    if (busy()) break;
+    if (v.title || !v.series || tried[v.id] === 1 || tried[v.id] > stale) continue;
+    let name = await nameOf(v.src); if (!name && !busy()) try { await renew(v); name = await nameOf(v.src); } catch (e) {}
+    if (busy()) break;
+    tried[v.id] = name ? 1 : Date.now(); // 못 받았으면 하루 뒤에 다시
+    write('pf_nametry', { ...read('pf_nametry', {}), [v.id]: tried[v.id] });
+    if (name && !cameraName(name)) try { await call('editVideo', v.id, name.slice(0, 100), v.category, v.series, v.allow || [], v.series); n++; } catch (e) {}
+  }
+  namer = false;
+  if (n && !busy()) { const y = scrollY, d = $('detail').scrollTop; await load(); scrollTo(0, y); $('detail').scrollTop = d; hint('✓ 제목이 없던 회차 ' + n + '개에 파일 이름을 넣었어요.', 4000); }
+}
 async function autoPics() { // 썸네일을 고르지 않은 영상만, 한 번에 하나씩, 와이파이에서만
   if (grabbing || !proxy || !auto || cur || tv || !me || $('pickDlg').open || navigator.connection && navigator.connection.type === 'cellular') return;
   const tried = read('pf_autotry', {}), stop = grabbing = {};
@@ -1377,6 +1398,23 @@ function peek() {
     if (mine === peeks) drawFound();
   });
 }
+/* 제목을 보고 이미 있는 시리즈 중 맞는 것을 고른다. 없으면 '' (따로 등록) */
+const lowered = t => t.normalize('NFC').toLowerCase().replace(/\[[^\]]*\]/g, ' ');
+const EPISODE = /(?:s\d{1,2}\s*)?\be\s*(\d{1,4})\b|(?:제\s*)?(\d{1,4})\s*[화회부편](?![\p{L}])|(?:^|[^\d])(\d{1,3})\s*$/iu;
+const epOf = t => { const m = EPISODE.exec(lowered(t).replace(/[._]+/g, ' ').replace(/\b(2160|1080|720|480)p.*$/, ' ').trim()); return m ? Number(m[1] || m[2] || m[3]) : 0; };
+const stem = t => { const s = lowered(t).replace(/[._]+/g, ' ').replace(/\b(2160|1080|720|480)p.*$/, ' ').trim(), m = EPISODE.exec(s); return m ? flat(s.slice(0, m.index)) : ''; };
+function guessSeries(title) {
+  if (!title.trim()) return '';
+  const names = [...new Set(videos.map(v => v.series).filter(Boolean))], text = lowered(title);
+  const hit = names.filter(n => { // 시리즈 이름이 다른 낱말의 일부가 아닐 때만
+    const chars = [...flat(n.normalize('NFC'))]; if (chars.length < 2) return false;
+    const m = new RegExp('(?<![\\p{L}\\p{N}])' + chars.map(c => c.replace(/[^\p{L}\p{N}]/gu, '\\$&')).join('[\\s\\p{P}]*') + '(?![\\p{L}])', 'u').exec(text);
+    return m && !(/\d$/.test(n) && /^\d/.test(text.slice(m.index + m[0].length)));
+  }).sort((a, b) => flat(b).length - flat(a).length)[0];
+  if (hit) return hit;
+  const s = stem(title); // 시리즈 이름은 달라도 들어 있는 회차의 파일 이름과 앞부분이 같으면
+  return s.length > 1 && (videos.find(v => v.series && v.title && stem(v.title) === s) || {}).series || '';
+}
 function drawFound() {
   const links = linksIn($('form').link.value), all = [], seen = [], bad = [];
   links.forEach(l => { const x = peeks.get(l); if (!x) return; if (x.error) bad.push(x.error); else all.push(...x); });
@@ -1385,19 +1423,30 @@ function drawFound() {
     if (!f.dup && seen.some(o => f.key && o.key === f.key || f.ms && o.ms === f.ms)) { f.dup = '위에 있는 영상과 같아요'; f.on = false; }
     seen.push(f);
     const d = el('div', 'fnd'), img = el('img'), box = el('div'), i = el('input'); img.alt = ''; img.src = f.src + '=w200-h113-c';
-    if (all.length > 1) { const t = el('input'); t.type = 'text'; t.maxLength = 100; t.value = f.name; t.placeholder = '제목'; t.setAttribute('aria-label', '제목'); t.oninput = () => { f.name = t.value; }; box.append(t); }
+    if (all.length > 1) { const t = el('input'); t.type = 'text'; t.maxLength = 100; t.value = f.name; t.placeholder = '제목'; t.setAttribute('aria-label', '제목'); t.oninput = () => { f.name = t.value; if (f.reguess) f.reguess(); }; box.append(t); }
     else box.append(f.name || '영상 1개');
     if (f.ms) box.append(el('small', '', clock(f.ms)));
     if (f.dup) box.append(el('small', 'dup', '⚠ ' + f.dup));
+    const names = [...new Set(videos.map(v => v.series).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ko', { numeric: true }));
+    if (names.length) {
+      const s = el('select'), show = () => { s.value = f.to || ''; s.className = f.to ? 'hit1' : ''; };
+      s.setAttribute('aria-label', '넣을 시리즈');
+      ['', ...names].forEach(n => { const o = el('option', '', n ? '시리즈: ' + n : '따로 등록'); o.value = n; s.append(o); });
+      f.reguess = () => { if (!f.chosen) f.to = guessSeries(f.name || ''); show(); }; f.reguess();
+      s.onchange = () => { f.chosen = true; f.to = s.value; show(); }; box.append(s);
+    } else f.to = '';
     i.type = 'checkbox'; i.checked = f.on; i.setAttribute('aria-label', '추가'); i.onchange = () => { f.on = i.checked; };
     d.append(img, box, i); $('foundList').append(d);
   });
   const dup = all.filter(f => f.dup).length;
   $('foundNote').textContent = [all.length ? '영상 ' + all.length + '개를 찾았어요.' : '', dup ? '겹치는 ' + dup + '개는 체크를 빼 두었어요. 그래도 넣으려면 체크하세요.' : '', ...bad].filter(Boolean).join(' ');
+  showTo();
   $('fTitle').hidden = all.length > 1; // 여럿이면 제목은 위 목록에서 고친다
   const t = $('form').title; // 영상이 하나면 파일 이름을 제목 칸에 넣어 준다
   if (t.value === autoTitle) t.value = autoTitle = all.length === 1 ? all[0].name : '';
 }
+const showTo = () => { const own = !!$('form').series.value.trim(); $('foundList').querySelectorAll('select').forEach(s => { s.hidden = own; }); }; // 시리즈 이름을 적으면 그쪽이 먼저
+$('form').series.addEventListener('input', showTo);
 $('form').link.addEventListener('input', () => { clearTimeout(peekTimer); peekTimer = setTimeout(peek, 500); });
 function drawAllow(on) {
   $('allow').textContent = '';
@@ -1521,7 +1570,7 @@ $('pickShut').onclick = () => $('pickDlg').close();
 $('pickDlg').onclose = () => { if (choosing) { choosing.off = true; if (choosing.now) choosing.now(); if (choosing.free) choosing.free(); choosing = null; } setTimeout(autoPics, 1500); };
 /* 백업: 정리한 내용(제목, 시리즈, 목록, 줄거리, 자막, 프로필, 본 위치)과 직접 고른 썸네일을 파일 하나로.
    자동 썸네일('a:')은 다시 만들 수 있어 넣지 않는다. 영상 자체는 구글포토에 있다. */
-const NOBACK = ['pf_autotry', 'pf_speed', 'pf_backup'];
+const NOBACK = ['pf_autotry', 'pf_nametry', 'pf_speed', 'pf_backup'];
 const toText = blob => new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = () => no(new Error('썸네일을 읽지 못했어요.')); f.readAsDataURL(blob); });
 function toBlob(text) {
   const m = /^data:(image\/[\w.+-]+);base64,(.*)$/.exec(text); if (!m) throw new Error('bad picture');
@@ -1911,7 +1960,7 @@ $('form').onsubmit = async e => {
   const useLists = !$('fLists').hidden, had = new Set(videos.map(keyOf));
   const allow = [...document.querySelectorAll('#allow input:checked')].map(x => x.value);
   $('save').disabled = true; $('err').textContent = '';
-  let done = 0;
+  let done = 0, alone = 0; const sent = new Map(), hadIds = new Set(videos.map(v => v.id));
   try {
     if (mode === 'add') {
       const links = linksIn(f.link.value);
@@ -1922,13 +1971,18 @@ $('form').onsubmit = async e => {
       const on = rows.filter(x => x.on);
       if (rows.length && !on.length) throw new Error('추가할 영상에 체크해 주세요. 이미 있는 영상은 체크가 빠져 있어요.');
       title = f.title.value.trim();
-      if (rows.length > 1) { on.forEach((x, i) => { x.put = x.name.trim() || (title ? title + ' ' + (i + 1) : series ? '' : '영상 ' + (i + 1)); }); title = ''; } // 여럿이면 목록에 적힌 제목으로
+      if (rows.length > 1) { on.forEach((x, i) => { x.put = x.name.trim() || (title ? title + ' ' + (i + 1) : series || x.to ? '' : '영상 ' + (i + 1)); }); title = ''; } // 여럿이면 목록에 적힌 제목으로
       if (!title && !series && on.length === 1 && !(on[0].put || on[0].name)) throw new Error('제목이나 시리즈 이름을 넣어 주세요.');
       for (const link of links) {
-        const got = peeks.get(link), names = got && !got.error ? Object.fromEntries(got.filter(x => x.on).map(x => [x.key, x.put || x.name])) : undefined;
-        if (names && !Object.keys(names).length) continue;
+        const got = peeks.get(link), rowsOn = got && !got.error ? got.filter(x => x.on) : null;
+        if (rowsOn && !rowsOn.length) continue;
         $('save').textContent = '넣는 중… ' + (links.length > 1 ? (done + 1) + '/' + links.length : '');
-        await call('addVideos', link, title, cat, series, allow, names);
+        for (const to of rowsOn && !series ? [...new Set(rowsOn.map(x => x.to || ''))] : [series]) { // 고른 시리즈마다 나누어
+          const part = rowsOn && rowsOn.filter(x => series || (x.to || '') === to);
+          if (part && to && !series) part.sort((a, b) => epOf(a.put || a.name) - epOf(b.put || b.name)); // 회차 번호 순서로 뒤에 붙인다
+          await call('addVideos', link, title, cat, to, allow, part ? Object.fromEntries(part.map(x => [x.key, x.put || x.name])) : undefined);
+          if (to && !series) sent.set(to, (sent.get(to) || 0) + part.length); else if (part) alone += part.length;
+        }
         done++;
       }
     } else if (mode === 'edit') {
@@ -1944,6 +1998,8 @@ $('form').onsubmit = async e => {
     }
     if (mode === 'add') write('pf_allow', allow);
     $('dlg').close(); await load();
+    if (mode === 'add') { const t = read('pf_nametry', {}); unique(videos).forEach(v => { if (!hadIds.has(v.id)) t[v.id] = 1; }); write('pf_nametry', t); } // 방금 확인하고 넣은 제목은 건드리지 않는다
+    if (sent.size) hint('✓ ' + [...sent].map(([n, c]) => '"' + n + '"에 ' + c + '개').join(', ') + (alone ? ', 따로 ' + alone + '개' : '') + ' 넣었어요.', 5000);
     if (useLists) { // 새로 생긴 것(또는 고친 것)을 고른 재생목록에 넣는다
       const names = [...ticked($('inLists')), addList(f.category.value)], keys = mode === 'add' ? new Set(videos.map(keyOf).filter(k => !had.has(k))) : new Set();
       const to = 's:' + series;

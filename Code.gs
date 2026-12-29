@@ -51,7 +51,7 @@ function addVideos(link, title, category, series, allow, names) {
   const existing = {};
   all.forEach(function (v) { existing[v.link + '|' + v.key] = v; if (v.key) existing[v.key] = v; });
   const saved = recent_[link] && Date.now() - recent_[link].at < 6e5 ? recent_[link].found : readShare_(link);
-  const found = names ? saved.filter(function (f) { return f.key in names; }) : saved;
+  const found = names ? Object.keys(names).map(function (k) { return saved.filter(function (f) { return f.key === k; })[0]; }).filter(Boolean) : saved; // names 에 적힌 순서대로
   const fresh = found.filter(function (f) { return !existing[link + '|' + f.key] && !(f.key && existing[f.key]); });
   const again = series ? found.filter(function (f) { return fresh.indexOf(f) < 0; }).map(function (f) {
     return existing[link + '|' + f.key] || existing[f.key];
