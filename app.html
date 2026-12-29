@@ -47,7 +47,7 @@ h1{font-size:clamp(28px,5vw,52px);margin:0 0 18px;line-height:1.2}
 h2{font-size:20px;margin:26px var(--pad) 4px}
 .row{display:flex;gap:10px;overflow-x:auto;padding:10px var(--pad);scrollbar-width:thin;scrollbar-color:#444 transparent}
 .card{position:relative;flex:0 0 clamp(116px,28.5vw,180px);min-width:0;transition:transform .2s}
-.card.poster .name{padding:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);right:auto}
+.card.poster:not(.set) .name{padding:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);right:auto}
 .card .thumb{aspect-ratio:2/3;border-radius:7px}
 .card .play{position:relative}.card .time{top:6px;bottom:auto}
 .card:hover{transform:scale(1.05);z-index:1}
@@ -142,7 +142,9 @@ label.chk{display:flex;align-items:center;gap:10px;margin:0;padding:7px 0;color:
 .dots{position:absolute;z-index:2;right:0;top:0;width:42px;height:42px;padding:6px 6px 10px 10px;background:none;touch-action:manipulation}.dots .ic{width:26px;height:26px;padding:4px;display:block;border-radius:50%;background:rgba(0,0,0,.62);fill:#fff;stroke:none}
 .card.own .time{right:auto;left:6px}
 #eps li{position:relative}#eps li.own .ep{padding-right:34px}#eps .dots{top:50%;margin-top:-22px;right:-8px;height:44px;padding:9px 8px}#eps .dots .ic{background:none}
-.card.drag{z-index:3;transition:none;opacity:.94}.card.drag .thumb{box-shadow:0 0 0 3px #fff,0 12px 30px #000}.row,.grid{overflow-anchor:none}
+.card.drag{z-index:3;transition:none}.card.slot{opacity:.28}.card.slot .thumb{box-shadow:none!important}.card.ghost{position:fixed;z-index:60;margin:0;pointer-events:none;transition:transform .15s,opacity .15s;transform:scale(1.05)}.card.ghost .thumb{box-shadow:0 0 0 3px #fff,0 12px 30px #000}.card.ghost.small{transform:scale(.6);opacity:.85}
+.card.into{transform:scale(1.06);z-index:2}.card.into .thumb{box-shadow:0 0 0 4px #4cd471,0 0 26px rgba(76,212,113,.6)}
+.card.drag .thumb{box-shadow:0 0 0 3px #fff,0 12px 30px #000}.row,.grid{overflow-anchor:none}
 .more{display:flex;width:100%;align-items:baseline;gap:8px;background:none;text-align:left;font:inherit;color:inherit;padding:0}.more small{font-size:13px;font-weight:700;color:var(--dim)}
 .steps{margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.6;color:#ddd}.steps b{color:#fff;user-select:text;-webkit-user-select:text}#keyErr{color:#ff8a80;min-height:1.5em;margin:0 0 8px}.tm{font-size:11.5px!important;margin:4px 0 10px}
 .hit{display:flex;gap:12px;align-items:flex-start;width:100%;padding:8px 0;background:none;border-bottom:1px solid #383838;text-align:left;color:#fff;font-size:15px}.hit img,#infoPic{width:56px;aspect-ratio:2/3;object-fit:cover;border-radius:4px;background:#333;flex:none}.hit span{flex:1;min-width:0;line-height:1.35}
@@ -179,7 +181,7 @@ input,textarea{display:block;width:100%;margin-top:6px;background:#333;border:1p
 </style>
 <title>포토플릭스</title><meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
-window.PF_VERSION = 32;
+window.PF_VERSION = 33;
 const store_ = (() => {
   let d = JSON.parse(localStorage.getItem('pf_videos') || 'null');
   const save = () => localStorage.setItem('pf_videos', JSON.stringify(d));
@@ -696,7 +698,7 @@ function picMenu(title, key, v) {
   const items = [['휴대폰 사진에서 고르기', () => { picKey = key; $('picFile').click(); }],
     ['영상을 보면서 고르기', () => { open(v); hint('원하는 장면에서 멈춘 뒤 ⚙ 를 누르세요'); }]];
   if (proxy) items.unshift(['추천 장면 6개 중에서 고르기', () => choosePic(title, key, v)]);
-  if (pics.has(key)) items.push([isPoster(key) ? '제목 보이기' : '제목 숨기기 (그림에 제목이 있을 때)', () => { markPoster(key, !isPoster(key)); render(); }]);
+  if (pics.has(key)) items.push([(key.startsWith('s:') ? '맨 위 큰 화면에서 ' : '') + (isPoster(key) ? '제목 보이기' : '제목 숨기기 (그림에 제목이 있을 때)'), () => { markPoster(key, !isPoster(key)); render(); }]);
   if (pics.has(key)) items.push(['원래 썸네일로 되돌리기', () => savePic(key, null).catch(e => alert(errText(e)))]);
   setTimeout(() => menu('썸네일 바꾸기', title, items));
 }
@@ -756,7 +758,7 @@ function thumb(v, tall, cover) {
   return t;
 }
 function dots(name, fn) { const b = el('button', 'dots'); b.append(icon('dots')); b.setAttribute('aria-label', name + ' 메뉴'); b.onclick = fn; return b; }
-const tellDots = () => hint('순서를 바꾸려면 누른 채로 끄세요. 메뉴는 점 3개(⋮)에 있어요.', 3500);
+const tellDots = () => hint('누른 채로 끌면 순서가 바뀌고, 시리즈 위에 잠시 올려놓으면 그 안에 들어가요. 메뉴는 점 3개(⋮)에 있어요.', 4500);
 function card(v, single, move) { // move(카드): 끌어서 옮길 수 있는 줄이면 끌기 처리
   const eps = v.series && !single ? episodes(v.series) : null;
   const c = el('div', eps ? 'card set' : 'card'), b = el('button', 'play'), t = thumb(eps ? eps[0] : v, true, !!eps);
@@ -764,7 +766,7 @@ function card(v, single, move) { // move(카드): 끌어서 옮길 수 있는 �
     t.querySelectorAll('.time,.bar').forEach(e => e.remove());
     t.append(el('span', 'tag', '시리즈'));
   }
-  if (isPoster(eps ? 's:' + v.series : v.id) && (eps || !v.series)) c.classList.add('poster'); // 읽어 주기용 글자는 남는다
+  if (isPoster(eps ? 's:' + v.series : v.id) && (eps || !v.series)) c.classList.add('poster'); // 읽어 주기용 글자는 남는다. 시리즈 카드(.set)는 이름을 늘 보인다
   b.append(t, el('span', 'name', eps ? v.series : fullName(v)));
   b.onclick = () => eps ? showSeries(v.series) : open(v);
   c.append(b);
@@ -805,28 +807,55 @@ function hold(box, still, drag, now, mark = box) { // now: 누르자마자 끌�
   box.addEventListener('dragstart', e => e.preventDefault());
   box.addEventListener('click', e => { if (ate) { ate = false; e.stopPropagation(); e.preventDefault(); } }, true);
 }
-function mover(c, list, across, save) { // 카드 끌기. across: 옆으로 미는 줄, 아니면 바둑판. save(열쇠 배열, 옮긴 열쇠)
-  let gx = 0, gy = 0, x = 0, y = 0, frame = 0, was = '';
+function mover(c, list, across, save, into) { // 카드 끌기. across: 옆으로 미는 줄, 아니면 바둑판. save(열쇠 배열, 옮긴 열쇠). into(시리즈 이름): 시리즈 위에 올려놓고 뗐을 때
+  let gx = 0, gy = 0, x = 0, y = 0, frame = 0, was = '', ghost = null, over = null, since = 0, armed = false;
   const all = () => [...list.children].filter(e => e.dataset.id), ids = () => all().map(e => e.dataset.id);
-  const place = () => {
-    c.style.transform = 'none';
+  const sort = now => {
+    const box = list.getBoundingClientRect();
+    if (across && (y < box.top - 30 || y > box.bottom + 30)) return; // 다른 줄로 나간 동안에는 순서를 건드리지 않는다
     const mid = e => { const b = e.getBoundingClientRect(); return Math.hypot(b.left + b.width / 2 - x, across ? 0 : b.top + b.height / 2 - y); };
-    const a = all(), i = a.indexOf(c), far = a.map(mid), j = far.indexOf(Math.min(...far));
+    const a = all(), i = a.indexOf(c), far = a.map(mid); let j = far.indexOf(Math.min(...far));
+    if (into && !now && j !== i && a[j].classList.contains('set')) { // 시리즈는 넣을 수도 있으니, 반대쪽 끝까지 지나갔을 때만 자리를 바꾼다
+      const b = a[j].getBoundingClientRect(), same = across || Math.abs(b.top - c.getBoundingClientRect().top) < b.height / 2, edge = b.width * .18;
+      if (same ? (j > i ? x < b.right - edge : x > b.left + edge) : true) j += j > i ? -1 : 1;
+    }
     // 끌고 있는 것은 두고 이웃을 옮긴다 (손가락이 닿은 요소를 옮기면 터치가 끊긴다)
     if (j > i) for (let k = i + 1; k <= j; k++) list.insertBefore(a[k], c);
     if (j < i) for (let k = i - 1; k >= j; k--) list.insertBefore(a[k], c.nextSibling);
-    const b = c.getBoundingClientRect();
-    c.style.transform = 'translate(' + (x - gx - b.left) + 'px,' + (across ? 0 : y - gy - b.top) + 'px) scale(1.04)';
+  };
+  const setOver = e => { // 시리즈 가운데에 머무르면 넣을 준비를 한다
+    if (e !== over) { if (armed) $('tip').hidden = true; if (over) over.classList.remove('into'); over = e; since = performance.now(); armed = false; }
+    if (over && !armed && performance.now() - since > 600) { armed = true; over.classList.add('into'); hint('손을 떼면 "' + over.dataset.id.slice(2) + '" 시리즈에 들어가요', 60000); try { navigator.vibrate(25); } catch (x) {} }
+    ghost.classList.toggle('small', armed);
+  };
+  const place = () => {
+    ghost.style.left = x - gx + 'px'; ghost.style.top = y - gy + 'px';
+    const e = into && document.elementsFromPoint(x, y).map(n => n.closest('#rows .card.set')).find(n => n && n !== c && n.dataset.id && n.dataset.id.startsWith('s:'));
+    const b = e && e.getBoundingClientRect(), inside = e && x > b.left + b.width * .18 && x < b.right - b.width * .18; // 가장자리는 순서 바꾸기
+    setOver(inside ? e : null);
+    if (!inside) sort();
   };
   const tick = () => { // 화면 끝에 가져가면 저절로 넘어간다
-    if (across) { const d = x < 46 ? -8 : x > innerWidth - 46 ? 8 : 0; if (d) { list.scrollLeft += d; place(); } }
-    else { const d = y < 100 ? -10 : y > innerHeight - 120 ? 10 : 0; if (d) { scrollBy(0, d); place(); } }
-    frame = requestAnimationFrame(tick);
+    const box = list.getBoundingClientRect(), here = across && y > box.top - 30 && y < box.bottom + 30;
+    if (here) { const d = x < 46 ? -8 : x > innerWidth - 46 ? 8 : 0; if (d) list.scrollLeft += d; }
+    else if (!across || into) { const d = y < 100 ? -10 : y > innerHeight - 120 ? 10 : 0; if (d) scrollBy(0, d); }
+    place(); frame = requestAnimationFrame(tick);
   };
   return {
-    start(py, px) { const b = c.getBoundingClientRect(); gx = px - b.left; gy = py - b.top; x = px; y = py; was = ids().join('\n'); frame = requestAnimationFrame(tick); },
+    start(py, px) {
+      const b = c.getBoundingClientRect(); gx = px - b.left; gy = py - b.top; x = px; y = py; was = ids().join('\n');
+      ghost = c.cloneNode(true); ghost.classList.add('ghost'); ghost.removeAttribute('data-id'); ghost.setAttribute('aria-hidden', 'true'); ghost.style.width = b.width + 'px';
+      document.body.append(ghost); c.classList.add('slot'); frame = requestAnimationFrame(tick);
+    },
     move(py, px) { x = px; y = py; place(); },
-    end(ok) { cancelAnimationFrame(frame); c.style.transform = ''; if (!ok || ids().join('\n') !== was) save(ok ? ids() : null, c.dataset.id); }
+    end(ok) {
+      cancelAnimationFrame(frame);
+      const to = ok && armed && over ? over.dataset.id.slice(2) : '', short = over && !armed;
+      if (armed) $('tip').hidden = true; if (over) over.classList.remove('into'); ghost.remove(); c.classList.remove('slot');
+      if (to) return into(to);
+      if (ok && short) sort(true); // 머무르지 않고 놓았으면 순서만
+      if (!ok || ids().join('\n') !== was) save(ok ? ids() : null, c.dataset.id);
+    }
   };
 }
 function sorter(li, list, view, save) { // 끌어서 순서 바꾸기. save(열쇠 배열)
@@ -983,6 +1012,10 @@ function render() {
     const n = [...rows.children].indexOf(box), left = box.scrollLeft, top = scrollY;
     if (ids) putRank(k, all, ids, key);
     render(); if (rows.children[n]) rows.children[n].scrollLeft = left; scrollTo(0, top);
+  }, c.classList.contains('set') ? null : async name => {
+    const v = videos.find(v => 'v:' + v.id === c.dataset.id && !v.series), top = scrollY;
+    try { await call('editVideo', v.id, v.title, v.category, name, v.allow || [], ''); await load(); hint('✓ "' + v.title + '"을(를) "' + name + '" 시리즈에 넣었어요.', 3500); } catch (e) { alert(errText(e)); render(); }
+    scrollTo(0, top);
   });
   const grid = (list, g = el('div', 'grid')) => { g.append(...list); rows.append(g); };
   const note = text => rows.append(el('p', 'note', text));
@@ -2354,4 +2387,4 @@ function fromShare(text) { addShared(text); }
 </script>
 </body>
 </html>
-<!--photoflix:32-->
+<!--photoflix:33-->
