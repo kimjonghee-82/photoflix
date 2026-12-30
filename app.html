@@ -181,7 +181,7 @@ input,textarea{display:block;width:100%;margin-top:6px;background:#333;border:1p
 </style>
 <title>포토플릭스</title><meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
-window.PF_VERSION = 33;
+window.PF_VERSION = 34;
 const store_ = (() => {
   let d = JSON.parse(localStorage.getItem('pf_videos') || 'null');
   const save = () => localStorage.setItem('pf_videos', JSON.stringify(d));
@@ -1023,9 +1023,7 @@ function render() {
     .sort((a, b) => ((pos[b.id].s || '') === (b.series || '')) - ((pos[a.id].s || '') === (a.series || '')))) // 마지막에 보던 시리즈로 이어지게
     .sort((a, b) => pos[b.id].at - pos[a.id].at)
     .filter(v => !v.series || !using.has(v.series) && using.add(v.series));
-  const watching = n => { if (going.length) row(me.name + ' 님이 시청 중인 콘텐츠', going.slice(0, n).map(v => card(v, true))); };
   if (tab === 'home') {
-    if (!filter) watching(FEW);
     if (filter) {
       const all = items.filter(fits), name = filter === 'series' ? '시리즈' : filter === 'single' ? '단독 영상' : filter === 'rest' ? (all.length === items.length ? '내 영상' : '그 밖의 영상') : filter.slice(2);
       let l = fresh ? all.filter(untouched) : all;
@@ -1057,7 +1055,7 @@ function render() {
     if (hits.length) grid(hits.map(v => card(v, v.one))); else note(word ? '"' + $('q').value.trim() + '" 검색 결과가 없어요.' : '볼 수 있는 영상이 아직 없어요.');
   } else {
     $('mineFace').textContent = ''; $('mineFace').append(face(me)); $('mineName').textContent = me.name;
-    watching(); if (!going.length) note('보던 영상이 여기에 모여요.');
+    if (going.length) row(me.name + ' 님이 시청 중인 콘텐츠', going.map(v => card(v, true))); else note('보던 영상이 여기에 모여요.'); // 홈에는 보이지 않는다
   }
   const fill = (id, list) => { $(id).textContent = ''; list.forEach(x => { const o = el('option'); o.value = x; $(id).append(o); }); };
   fill('names', names);
@@ -2387,4 +2385,4 @@ function fromShare(text) { addShared(text); }
 </script>
 </body>
 </html>
-<!--photoflix:33-->
+<!--photoflix:34-->
